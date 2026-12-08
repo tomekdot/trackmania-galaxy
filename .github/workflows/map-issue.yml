@@ -1,0 +1,133 @@
+name: Map issue
+
+# Turns a map-record / map-history issue into a pull request.
+#
+# The issue form is parsed by scripts/issue-to-map.mjs, the result is tested and
+# built, and only then is a branch pushed and a PR opened. Nothing reaches main
+# without a maintainer merging that PR, so content from strangers is reviewed.
+# The bot comment on the issue is updated in place on every edit instead of
+# stacking new comments.
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: map-issue-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    if: >-
+      github.event.issue.state == 'open' &&
+      (contains(github.event.issue.labels.*.name, 'map-record') ||
+       contains(github.event.issue.labels.*.name, 'map-history'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Parse the issue
+        id: parse
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          printf '%s' "$ISSUE_BODY" > "$RUNNER_TEMP/issue-body.md"
+          set +e
+          node scripts/issue-to-map.mjs \
+            --body-file "$RUNNER_TEMP/issue-body.md" \
+            --issue "$ISSUE_NUMBER" \
+            --issue-url "$ISSUE_URL" \
+            --labels "$ISSUE_LABELS" \
+            --report "$RUNNER_TEMP/issue-report.md" \
+            --pr-body "$RUNNER_TEMP/pr-body.md"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Test and build
+        if: steps.parse.outputs.code == '0'
+        run: |
+          npm test
+          npm run build
+
+      - name: Open or update the pull request
+        if: steps.parse.outputs.code == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          SIGNING_KEY: ${{ secrets.SYNC_SIGNING_KEY }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          branch="map-issue-$ISSUE_NUMBER"
+          git config user.name tomekdot
+          git config user.email 73403480+tomekdot@users.noreply.github.com
+          if [ -n "$SIGNING_KEY" ]; then
+            printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/signing_key"
+            chmod 600 "$RUNNER_TEMP/signing_key"
+            git config gpg.format ssh
+            git config user.signingkey "$RUNNER_TEMP/signing_key"
+            git config commit.gpgsign true
+          fi
+          git checkout -B "$branch"
+          git add src/data/maps.json
+          git commit -m "feat: apply #$ISSUE_NUMBER to the map data"
+          git push --force origin "$branch"
+          existing=$(gh pr list --head "$branch" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --body-file "$RUNNER_TEMP/pr-body.md"
+            echo "updated pull request #$existing"
+          else
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "Map data from #$ISSUE_NUMBER" \
+              --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
+
+      - name: Post the result on the issue
+        if: always() && steps.parse.outputs.code != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          CODE: ${{ steps.parse.outputs.code }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/issue-report.md" ]; then exit 0; fi
+          case "$CODE" in
+            0) gh issue edit "$ISSUE_NUMBER" --add-label in-review --remove-label needs-info || true ;;
+            1) gh issue edit "$ISSUE_NUMBER" --add-label needs-info --remove-label in-review || true ;;
+            *) exit 0 ;;
+          esac
+          {
+            echo '<!-- map-issue-bot -->'
+            cat "$RUNNER_TEMP/issue-report.md"
+          } > "$RUNNER_TEMP/comment.md"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/comments" --paginate \
+            --jq '.[] | select(.user.type == "Bot") | select(.body | startswith("<!-- map-issue-bot -->")) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$(cat "$RUNNER_TEMP/comment.md")"
+          else
+            gh issue comment "$ISSUE_NUMBER" --body-file "$RUNNER_TEMP/comment.md"
+          fi

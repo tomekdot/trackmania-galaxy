@@ -58,6 +58,22 @@ Commits made by the workflow are SSH-signed with the `SYNC_SIGNING_KEY` secret.
 A map listed on Feedback before ManiaExchange indexes it is skipped and picked
 up on the next run.
 
+## Issue forms → pull requests
+
+`.github/workflows/map-issue.yml` turns a `map-record` or `map-history` issue
+into a pull request; nothing is auto-merged.
+
+- `scripts/issue-to-map.mjs` parses the form body (`### <label>` sections),
+  matches the map by exact normalized name (or slug; a unique partial name is
+  accepted), validates every URL as http(s) and writes the entries into
+  `src/data/maps.json` without deleting anything or adding duplicates.
+- Exit codes: `0` change ready, `3` nothing new, `1` the issue needs fixing.
+  On `1` the bot comments what to fix and adds `needs-info`.
+- The workflow runs `npm test` and `npm run build` BEFORE pushing the branch,
+  then opens or updates `map-issue-<issue number>` and comments on the issue.
+  The comment is updated in place (marker `<!-- map-issue-bot -->`), not stacked.
+- Merging the PR closes the issue and deploys the site.
+
 ## Layout
 
 - `src/pages/index.astro` — map gallery (filters, thumbnails)

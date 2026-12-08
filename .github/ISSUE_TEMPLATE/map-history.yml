@@ -8,12 +8,13 @@ body:
       value: |
         Tell us what happened on this map: a notable match, a record run, a map update,
         a community moment — or a memory/meme worth keeping. Entries are published with
-        their date, so the map page becomes a timeline.
+        their date, so the map page becomes a timeline. The issue is processed
+        automatically into a pull request; a maintainer merges it.
   - type: input
     id: map-name
     attributes:
       label: Map name
-      description: Exact in-game name.
+      description: Exact in-game name, as shown on the map page on the site.
       placeholder: e.g. Pursuit - Canyon City
     validations:
       required: true

@@ -6,14 +6,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for contributing! Entries are added to the map page by a maintainer.
+        Thanks for contributing! This form is processed automatically: the entry is validated, tested and opened as a pull request, then a maintainer merges it.
         Paste links (ManiaExchange, YouTube/Twitch clips, Discord, file hosts) **or attach files** — drag a `.replay.gbx` replay or a screenshot into any field below; GitHub hosts the attachment. Videos stay as links and play inline; do not upload video files.
   - type: input
     id: map-name
     attributes:
       label: Map name
-      description: Exact in-game name. If the map has no page yet, say so — we will create one.
-      placeholder: e.g. HuntersArena example map
+      description: Exact in-game name, as shown on the map page on the site. If the map has no page yet, say so in Notes — we will create one.
+      placeholder: e.g. [Lati Goal Hunt] Lagoon City
     validations:
       required: true
   - type: dropdown
