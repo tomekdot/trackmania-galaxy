@@ -55,7 +55,7 @@ The form asks for:
 4. **Date** — when the run or screenshot happened (`YYYY-MM-DD`).
 5. **Links or files** — screenshot URL, replay URL and/or a video clip URL. You can also drag a `.replay.gbx` replay or a screenshot straight into the issue; GitHub hosts the attachment.
 
-A maintainer then adds the entry to the map data and it goes live with the next deploy.
+The issue is turned into a pull request automatically: the entry is validated, the site is tested and built, and only then is the PR opened. Once a maintainer merges it, the site redeploys.
 
 :::caution
 Keep uploads small: replay files (`.replay.gbx`, usually tens of kB) belong in `assets/replays/`, screenshots (under ~1 MB, prefer WebP/JPG) in the images folder. Keep long videos as links (YouTube/Twitch/Streamable); a short clip (well under 100 MB) can be committed to `public/replays/` and linked with an absolute site URL.

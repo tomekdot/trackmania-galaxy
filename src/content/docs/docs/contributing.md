@@ -49,7 +49,7 @@ Map data lives in `src/data/maps.json` and is data-driven: `screenshots` and `re
 
 Two ways to contribute:
 
-1. **Issue form (easiest)** — use the [Map screenshot or record](https://github.com/tomekdot/trackmania-galaxy/issues/new?template=map-record.yml&labels=map-record) or [Map history or memory](https://github.com/tomekdot/trackmania-galaxy/issues/new?template=map-history.yml&labels=map-history) template. A maintainer adds the entry to the map data.
+1. **Issue form (easiest)** — use the [Map screenshot or record](https://github.com/tomekdot/trackmania-galaxy/issues/new?template=map-record.yml&labels=map-record) or [Map history or memory](https://github.com/tomekdot/trackmania-galaxy/issues/new?template=map-history.yml&labels=map-history) template. The issue is validated and turned into a pull request automatically; a maintainer reviews and merges it.
 2. **Pull request** — edit the map's entry in `src/data/maps.json`, add a `screenshots:` or `records:` item, and open a PR.
 
 Rules:
