@@ -910,6 +910,73 @@ body.modal-open { overflow: hidden; }
 .ph-title { font-weight: 600; font-size: 0.875rem; }
 .ph-sub { font-size: 0.78rem; opacity: 0.9; }
 
+/* Empty screenshot state: live preview card + link/caption fields */
+.shots-empty { display: flex; flex-direction: column; gap: 12px; }
+.shot-preview {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(240px, 1fr);
+  gap: 18px;
+  align-items: start;
+  padding: 14px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.shot-frame { position: relative; display: block; overflow: hidden; border-radius: var(--radius-sm); }
+.shot-frame.is-example img { opacity: 0.5; }
+.shot-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: hsl(var(--bg-h) 40% 6% / 0.75);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(4px);
+}
+.shot-form { display: flex; flex-direction: column; gap: 10px; }
+.shot-form-title { margin: 0; font-weight: 700; color: var(--heading); }
+.shot-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.shot-field input {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.shot-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px hsl(var(--ac-h) var(--ac-s) var(--ac-l) / 0.22);
+}
+.shot-field input::placeholder { color: var(--text-dim); opacity: 0.8; }
+.shot-error { margin: 0; color: var(--red); font-size: 0.78rem; }
+.shot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.shot-hint { margin: 0; color: var(--text-dim); font-size: 0.75rem; }
+@media (max-width: 700px) {
+  .shot-preview { grid-template-columns: 1fr; }
+}
+
 .lightbox {
   position: fixed;
   inset: 0;

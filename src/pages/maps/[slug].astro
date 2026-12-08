@@ -23,7 +23,6 @@ const starRow = '★'.repeat(fullStars) + '☆'.repeat(Math.max(0, 5 - fullStars
 
 // Example data for the "Preview" toggle only — clearly labelled, never real data.
 const sampleVideo = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
-const demoShot = { url: m.thumbnail, caption: 'Preview example — start area', author: 'Example', date: '2026-11-19' };
 const demoRecord = { player: 'ExamplePlayer', time: '0:42.123', date: '2026-11-19', replay: m.mx_url, clip: sampleVideo, note: 'Preview example' };
 const demoEvent = { date: '2026-11-19', text: 'Preview example — a community match on this map', author: 'Example', link: m.mx_url };
 const demoMemory = { date: '2026-11-19', text: 'Preview example — a funny moment everyone on the server remembers.', author: 'Example', url: sampleVideo };
@@ -128,34 +127,37 @@ const mapJsonLd = {
         ))}
       </div>
     ) : (
-      <>
-        <div id="shots-empty">
-          <div class="shot-grid">
-            <a class="shot-placeholder" href={issueUrl} target="_blank" rel="noopener" aria-label="Add your screenshot">
-              <svg class="ph-icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="1.5" />
-                <circle cx="8.5" cy="9.5" r="1.8" />
-                <path d="M3.5 17.5l5-5 4 4 3-3 5 5" />
-              </svg>
-              <span class="ph-title">Screenshot preview</span>
-              <span class="ph-sub">Your screenshot will appear here — click to add yours</span>
-            </a>
+      <div id="shots-empty" class="shots-empty" data-map={m.name}>
+        <div class="shot-preview">
+          <figure class="shot">
+            <button class="shot-btn" type="button" id="shot-preview-btn" data-full={m.thumbnail} data-caption={`${m.name} — preview`} aria-label="Enlarge screenshot preview">
+              <span class="shot-frame is-example" id="shot-frame">
+                <img id="shot-preview-img" src={m.thumbnail} alt={`${m.name} screenshot preview`} loading="lazy" />
+                <span class="shot-badge" id="shot-badge">Example</span>
+              </span>
+            </button>
+            <figcaption id="shot-preview-caption">{m.name} — your caption</figcaption>
+          </figure>
+          <div class="shot-form">
+            <p class="shot-form-title">Preview your screenshot before sending it</p>
+            <label class="shot-field">
+              <span>Image link</span>
+              <input id="shot-url" type="url" inputmode="url" autocomplete="off" placeholder="https://cdn.discordapp.com/... or any image URL" />
+            </label>
+            <label class="shot-field">
+              <span>Caption</span>
+              <input id="shot-caption" type="text" maxlength="120" autocomplete="off" placeholder="e.g. Start area — shortcut into the tower" />
+            </label>
+            <p class="shot-error" id="shot-error" hidden>That link did not load as an image. Use a direct image URL (Discord CDN, Imgur) or attach the file in the form.</p>
+            <div class="shot-actions">
+              <button id="shot-copy" class="btn" type="button" disabled>Copy for the form</button>
+              <a class="btn primary" href={issueUrl} target="_blank" rel="noopener">Open the form</a>
+            </div>
+            <p class="shot-hint">Nothing is uploaded from here: paste a link to see it first, then send it through the form.</p>
           </div>
-          <p class="muted">No screenshots yet. A link to an image is enough — it shows up as a thumbnail you can click to enlarge.</p>
         </div>
-        <div id="shots-demo" class="preview-block" hidden>
-          <span class="preview-badge">Preview — example data</span>
-          <div class="shot-grid">
-            <figure class="shot">
-              <button class="shot-btn" type="button" data-full={demoShot.url} data-caption={`${demoShot.caption} — ${demoShot.author}`} aria-label="Enlarge preview screenshot">
-                <img src={demoShot.url} alt={demoShot.caption} loading="lazy" />
-              </button>
-              <figcaption>{demoShot.caption} — {demoShot.author} ({demoShot.date})</figcaption>
-            </figure>
-          </div>
-        </div>
-        <button class="preview-toggle" type="button" data-target="shots-demo" data-empty="shots-empty">Preview how it looks</button>
-      </>
+        <p class="muted">No screenshots yet. A link to an image is enough — it shows up as a thumbnail you can click to enlarge.</p>
+      </div>
     )}
   </section>
 
@@ -332,6 +334,74 @@ const mapJsonLd = {
       function close() {
         lb.hidden = true; img.src = '';
         document.body.style.overflow = '';
+      }
+
+      // Live preview in the empty screenshot section: paste a link and see the
+      // exact card it will become, before sending anything through the form.
+      var previewBtn = document.getElementById('shot-preview-btn');
+      if (previewBtn) {
+        var emptyBox = document.getElementById('shots-empty');
+        var mapName = (emptyBox && emptyBox.dataset.map) || 'Map';
+        var urlInput = document.getElementById('shot-url');
+        var capInput = document.getElementById('shot-caption');
+        var frame = document.getElementById('shot-frame');
+        var badge = document.getElementById('shot-badge');
+        var previewImg = document.getElementById('shot-preview-img');
+        var previewCap = document.getElementById('shot-preview-caption');
+        var errorBox = document.getElementById('shot-error');
+        var copyBtn = document.getElementById('shot-copy');
+        var fallback = previewBtn.dataset.full;
+        var current = '';
+
+        function captionText() {
+          var c = capInput.value.trim();
+          return mapName + ' \u2014 ' + (c || 'your caption');
+        }
+        function setExample() {
+          current = '';
+          previewImg.src = fallback;
+          previewBtn.dataset.full = fallback;
+          previewBtn.dataset.caption = captionText();
+          frame.classList.add('is-example');
+          badge.textContent = 'Example';
+          copyBtn.disabled = true;
+        }
+        urlInput.addEventListener('input', function () {
+          var v = urlInput.value.trim();
+          errorBox.hidden = true;
+          if (!v) { setExample(); return; }
+          if (!/^https?:\/\//i.test(v)) { errorBox.hidden = false; copyBtn.disabled = true; return; }
+          var probe = new Image();
+          probe.onload = function () {
+            current = v;
+            previewImg.src = v;
+            previewBtn.dataset.full = v;
+            previewBtn.dataset.caption = captionText();
+            frame.classList.remove('is-example');
+            badge.textContent = 'Your screenshot';
+            copyBtn.disabled = false;
+          };
+          probe.onerror = function () {
+            errorBox.hidden = false;
+            copyBtn.disabled = true;
+            setExample();
+          };
+          probe.src = v;
+        });
+        capInput.addEventListener('input', function () {
+          previewCap.textContent = captionText();
+          previewBtn.dataset.caption = captionText();
+        });
+        copyBtn.addEventListener('click', function () {
+          var snippet = current + (capInput.value.trim() ? ' , ' + capInput.value.trim() : '');
+          var done = function () {
+            copyBtn.textContent = 'Copied!';
+            setTimeout(function () { copyBtn.textContent = 'Copy for the form'; }, 1500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(snippet).then(done, done);
+          } else { done(); }
+        });
       }
       document.querySelectorAll('.shot-btn').forEach(function (b) {
         b.addEventListener('click', function () { open(b.dataset.full, b.dataset.caption); });
