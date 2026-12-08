@@ -39,8 +39,12 @@ daily. `.github/workflows/sync-maps.yml` runs the sync every Monday at 06:00 UTC
 
 `scripts/sync-pursuit-maps.mjs`:
 
-- reads `data/feedback_full.json` from the dataset (uid, hash, name, ratings)
-- skips every uid already present in `data/maps.json` (the raw cache)
+- reads `data/feedback_full_json` (the live pipeline cache; `feedback_full.json`
+  is an older copy used only as a fallback), which carries uid, hash, name and
+  ratings
+- skips every uid already present in `data/maps.json` (the raw cache) and every
+  row whose name matches a map already on the site, because the sheet sometimes
+  keeps two rows for one map after a re-upload
 - enriches new maps through the ManiaExchange API (author, environment,
   map type, upload date, MX id)
 - writes the entry to `src/data/maps.json` in alphabetical position, adds the
