@@ -5994,8 +5994,8 @@
  {
   "slug": "s-p-o-t-b-y-z-i-y-x",
   "name": "S p o t b y z i y x",
-  "mode": "",
-  "map_type": "",
+  "mode": "Pursuit",
+  "map_type": "PursuitArena",
   "environment": "",
   "mapper": "",
   "mx_url": "",
@@ -6036,8 +6036,8 @@
  {
   "slug": "t-r-a-c-k-m-a-n-i-a-k-b-y-z-i-y-x",
   "name": "T r a c k m a n i a k b y z i y x",
-  "mode": "",
-  "map_type": "",
+  "mode": "Pursuit",
+  "map_type": "PursuitArena",
   "environment": "",
   "mapper": "",
   "mx_url": "",
