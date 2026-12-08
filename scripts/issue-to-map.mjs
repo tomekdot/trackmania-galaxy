@@ -107,8 +107,16 @@ function cleanValue(value) {
 
 function field(sections, ...names) {
   for (const name of names) {
+    const wanted = name.toLowerCase();
     for (const [key, value] of sections) {
-      if (key.toLowerCase() === name.toLowerCase()) return value;
+      if (key.toLowerCase() === wanted) return value;
+    }
+  }
+  // Tolerate suffixes such as "(optional)" so a label tweak cannot break parsing.
+  for (const name of names) {
+    const wanted = name.toLowerCase();
+    for (const [key, value] of sections) {
+      if (key.toLowerCase().startsWith(wanted)) return value;
     }
   }
   return '';
@@ -141,19 +149,41 @@ function cleanUrl(value, where) {
   return raw;
 }
 
-/** "url , caption" lines -> [{url, caption}] */
+/**
+ * Link lines -> [{url, caption}].
+ * Accepts "url , caption", bare URLs, markdown links/images (what GitHub
+ * inserts when you drag a file in: ![image](https://...)) and <img src="...">.
+ */
 function parseLinkLines(value, where) {
   const out = [];
-  for (const line of String(value || '').split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const comma = line.indexOf(',');
-    const urlPart = comma === -1 ? line : line.slice(0, comma);
-    const caption = comma === -1 ? '' : cleanText(line.slice(comma + 1), MAX_CAPTION);
-    const url = cleanUrl(urlPart, where);
-    if (url) out.push({ url, caption });
-    if (out.length >= MAX_SCREENSHOTS) {
-      fail(`${where}: at most ${MAX_SCREENSHOTS} entries per issue.`);
-      break;
+  for (const rawLine of String(value || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const urls = [];
+    let caption = '';
+
+    const markdown = [...line.matchAll(/!?\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]);
+    const htmlImg = [...line.matchAll(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/gi)].map((m) => m[1]);
+    if (markdown.length || htmlImg.length) {
+      urls.push(...markdown, ...htmlImg);
+      const comma = line.lastIndexOf(',');
+      if (comma !== -1) caption = cleanText(line.slice(comma + 1), MAX_CAPTION);
+    } else {
+      const comma = line.indexOf(',');
+      const urlPart = comma === -1 ? line : line.slice(0, comma);
+      caption = comma === -1 ? '' : cleanText(line.slice(comma + 1), MAX_CAPTION);
+      const bare = urlPart.match(/https?:\/\/\S+/);
+      if (bare) urls.push(bare[0]);
+      else fail(`${where}: "${urlPart.trim().slice(0, 80)}" is not an http(s) link.`);
+    }
+
+    for (const candidate of urls) {
+      const url = cleanUrl(candidate, where);
+      if (url) out.push({ url, caption });
+      if (out.length >= MAX_SCREENSHOTS) {
+        fail(`${where}: at most ${MAX_SCREENSHOTS} entries per issue.`);
+        return out;
+      }
     }
   }
   return out;
@@ -183,6 +213,12 @@ function validTime(value) {
 
 function normalizeName(name) {
   return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+/** /trackmania-galaxy/maps/my-map/ -> my-map */
+function slugFromUrl(url) {
+  const match = /\/maps\/([a-z0-9-]+)\/?/i.exec(String(url || ''));
+  return match ? match[1].toLowerCase() : '';
 }
 
 function findMap(maps, query) {
@@ -229,8 +265,9 @@ const story = cleanText(field(sections, 'What happened / the memory'), MAX_STORY
 const people = cleanText(field(sections, 'Who was involved'), MAX_PLAYER);
 const historyLinks = field(sections, 'Links, screenshots, clips, memes');
 const confirmation = field(sections, 'Confirmation');
+const mapPage = cleanText(field(sections, 'Map page link'), MAX_URL);
 
-if (!mapName) fail('Map name is required.');
+if (!mapName && !mapPage) fail('Map name is required.');
 if (!kind) fail('"What are you adding?" is required.');
 if (!/\[x\]/i.test(confirmation)) fail('The confirmation checkbox must be ticked.');
 
@@ -238,8 +275,11 @@ const isHistory = labels.includes('map-history') || /event|memory/i.test(kind);
 const isRecord = labels.includes('map-record') || !isHistory;
 
 let map = null;
-if (mapName) {
-  const match = findMap(maps, mapName);
+if (mapName || mapPage) {
+  // The name is the primary key; the pasted map page link is the fallback for
+  // names that are hard to reproduce exactly.
+  let match = mapName ? findMap(maps, mapName) : { error: 'Map name is empty.' };
+  if (match.error && slugFromUrl(mapPage)) match = findMap(maps, slugFromUrl(mapPage));
   if (match.error) fail(match.error);
   else map = match.map;
 }

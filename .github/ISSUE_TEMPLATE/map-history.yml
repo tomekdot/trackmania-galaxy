@@ -18,6 +18,14 @@ body:
       placeholder: e.g. Pursuit - Canyon City
     validations:
       required: true
+  - type: input
+    id: map-page
+    attributes:
+      label: Map page link (optional)
+      description: Paste the map page URL from the site if the name is hard to match. The link alone is enough to identify the map.
+      placeholder: https://tomekdot.github.io/trackmania-galaxy/maps/pursuit-canyon-city/
+    validations:
+      required: false
   - type: dropdown
     id: kind
     attributes:
