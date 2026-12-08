@@ -20,7 +20,6 @@ export default defineConfig({
       components: {
         Header: './src/components/starlight/Header.astro',
         Sidebar: './src/components/starlight/Sidebar.astro',
-        TwoColumnContent: './src/components/starlight/TwoColumnContent.astro',
       },
       head: [{ tag: 'script', content: themeScript }],
       social: [

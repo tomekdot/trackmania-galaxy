@@ -212,39 +212,69 @@ starlight-theme-select { display: none; }
 }
 .wiki-empty { margin: 0; padding: 4px 10px; font-size: 0.8rem; color: var(--text-dim); }
 
-/* Table of contents as a card above the article */
-.toc-inline { padding: 1.5rem var(--sl-content-pad-x) 0; }
-.toc-inline > * { max-width: var(--sl-content-width); margin-inline: auto; }
-.toc-inline .right-sidebar-panel { display: block; padding: 0; }
-.toc-inline .right-sidebar-panel .sl-container { width: auto; max-width: none; }
-.toc-inline .right-sidebar-panel nav {
-  padding: 12px 16px;
+/* Table of contents card in the right rail (sticky, active section highlighted) */
+.right-sidebar-panel { padding: 1rem; }
+.right-sidebar-panel .sl-container { width: auto; max-width: none; }
+.right-sidebar-panel nav {
+  padding: 14px;
   background: var(--bg-1);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-.toc-inline .right-sidebar-panel nav h2 {
-  margin: 0 0 8px;
+.right-sidebar-panel nav h2 {
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
   color: var(--text);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-.toc-inline .right-sidebar-panel ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.toc-inline .right-sidebar-panel ul ul { display: none !important; } /* h2 only, like the portfolio docs */
-.toc-inline .right-sidebar-panel li { margin: 0; }
-.toc-inline .right-sidebar-panel nav a {
-  display: inline;
-  font-size: 0.8rem;
+.right-sidebar-panel ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border); }
+.right-sidebar-panel ul ul { border-left: 0; }
+.right-sidebar-panel li a {
+  display: block;
+  margin-left: -1px;
+  padding: 5px 8px;
+  padding-inline-start: calc(0.75rem + 1rem * var(--depth, 0));
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   color: var(--text-dim);
+  font-size: 0.8rem;
+  line-height: 1.35;
   text-decoration: none;
-  overflow-wrap: anywhere;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
-.toc-inline .right-sidebar-panel nav a:hover { color: var(--accent-high); text-decoration: underline; text-underline-offset: 2px; }
+.right-sidebar-panel li a:hover { color: var(--text); background: var(--bg-2); }
+.right-sidebar-panel li a[aria-current='true'] {
+  color: var(--accent-high);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+  font-weight: 500;
+}
+
+/* Article typography, closer to the portfolio docs */
+.sl-markdown-content :where(h2) {
+  margin-top: 2.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border);
+}
+.sl-markdown-content > :where(h2):first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.sl-markdown-content img {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-1);
+}
+
+/* Previous / next page cards */
+.pagination-links a {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.pagination-links a:hover { border-color: var(--border-strong); background: var(--bg-2); }
+
