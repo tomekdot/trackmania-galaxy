@@ -35,7 +35,7 @@ Looking for a specific map? See the [Map Gallery](../../) for per-map galleries 
 
 ## Trackmania Galaxy
 
-![Trackmania Galaxy Logo](../../../assets/images/logo16x9.jpg)
+![Trackmania Galaxy Logo](../../../assets/images/logo.webp)
 
 ---
 
