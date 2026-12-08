@@ -1,0 +1,26 @@
+---
+// Single column: the table of contents moves from the right rail to a card at
+// the top of the article, like the portfolio docs page.
+const { toc } = Astro.locals.starlightRoute;
+---
+
+<div class="docs-single">
+  {toc && (
+    <div class="toc-inline">
+      <slot name="right-sidebar" />
+    </div>
+  )}
+  <div class="main-pane"><slot /></div>
+</div>
+
+<script is:inline>
+  // Same rule as the portfolio: only show the card when there is enough to jump to.
+  (function () {
+    var card = document.querySelector('.toc-inline nav');
+    if (!card) return;
+    var list = card.querySelector('ul');
+    if (!list || list.children.length < 3) {
+      card.closest('.toc-inline').hidden = true;
+    }
+  })();
+</script>

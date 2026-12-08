@@ -17,6 +17,11 @@ export default defineConfig({
     starlight({
       title: 'Trackmania Galaxy',
       customCss: ['./src/styles/tokens.css', './src/styles/starlight.css'],
+      components: {
+        Header: './src/components/starlight/Header.astro',
+        Sidebar: './src/components/starlight/Sidebar.astro',
+        TwoColumnContent: './src/components/starlight/TwoColumnContent.astro',
+      },
       head: [{ tag: 'script', content: themeScript }],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/tomekdot/trackmania-galaxy' },
