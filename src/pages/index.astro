@@ -1,5 +1,6 @@
 ---
 import Layout from '../components/Layout.astro';
+import logo from '../assets/images/logo.webp';
 import maps from '../data/maps.json';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -34,8 +35,9 @@ const json = JSON.stringify(slim).replace(/</g, '\\u003c');
 ---
 <Layout title="Trackmania Galaxy — 262 Pursuit & Goal Hunt maps" description="Community wiki for TrackMania² Galaxy: 262 Pursuit and Goal Hunt maps with thumbnails, ratings, records and screenshots. Search, filter by environment, submit your own.">
   <section class="hero">
-    <span class="hero-tm">TRACKMANIA<sup>2</sup></span>
-    <h1>GALAXY</h1>
+    <h1 class="hero-logo-wrap">
+      <img class="hero-logo" src={logo.src} alt="Trackmania Galaxy" width="448" height="191" />
+    </h1>
     <p class="tagline">Pursuit · Goal Hunt — every map, every record</p>
     <div class="stats">
       <div><b>{maps.length}</b><span>maps</span></div>

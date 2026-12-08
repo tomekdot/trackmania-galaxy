@@ -1,5 +1,6 @@
 ---
 import '../styles/galaxy.css';
+import logo from '../assets/images/logo.webp';
 
 interface Props {
   title?: string;
@@ -61,20 +62,116 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
     <link rel="preload" href={`${base}/fonts/plus-jakarta-sans-latin-400-normal-Dhut76fR.woff2`} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={`${base}/fonts/plus-jakarta-sans-latin-700-normal-CfpNZvy6.woff2`} as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href={`${base}/fonts.css`} />
+    <script is:inline>
+      // Same four time-of-day themes and schedule as tomekdot.github.io.
+      // The choice is stored under the shared origin key "theme-mode", so it
+      // carries over between the portfolio and this wiki.
+      (function () {
+        var THEMES = {
+          night:   { bg: [223, 44, 10], ac: [216, 92, 64], gl: [242, 78, 62], text: 96, dim: 78 },
+          morning: { bg: [207, 56, 25], ac: [199, 95, 68], gl: [32, 94, 62],  text: 98, dim: 86 },
+          day:     { bg: [209, 64, 28], ac: [197, 98, 66], gl: [195, 92, 62], text: 99, dim: 89 },
+          evening: { bg: [229, 40, 17], ac: [220, 90, 70], gl: [338, 86, 64], text: 97, dim: 82 }
+        };
+        var MODES = ['auto', 'night', 'morning', 'day', 'evening'];
+        var SCHEDULE = [[0, 'night'], [5, 'night'], [6.5, 'morning'], [10.5, 'morning'], [12, 'day'], [16, 'day'], [18.5, 'evening'], [20.5, 'evening'], [21.5, 'night'], [24, 'night']];
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function lerpHue(a, b, t) { var d = ((b - a + 540) % 360) - 180; return (a + d * t + 360) % 360; }
+        function mix(a, b, t) { return [lerpHue(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+        function param(k) { return new URLSearchParams(location.search).get(k); }
+        function readHour() {
+          var q = param('hour');
+          if (q) {
+            var p = q.split(':').map(Number);
+            if (!isNaN(p[0])) return Math.max(0, Math.min(24, ((p[0] % 24) + 24) % 24 + Math.max(0, Math.min(59, p[1] || 0)) / 60));
+          }
+          var d = new Date();
+          return d.getHours() + d.getMinutes() / 60;
+        }
+        function savedMode() {
+          var t = (param('theme') || '').toLowerCase();
+          if (MODES.indexOf(t) !== -1) return t;
+          if (param('hour')) return 'auto';
+          try { var s = localStorage.getItem('theme-mode'); if (MODES.indexOf(s) !== -1) return s; } catch (e) {}
+          return 'auto';
+        }
+        function resolve(mode) {
+          if (mode !== 'auto' && THEMES[mode]) {
+            var th = THEMES[mode];
+            return { bg: [th.bg[0], th.bg[1], Math.min(34, th.bg[2])], ac: th.ac, gl: th.gl, text: th.text, dim: th.dim, name: mode };
+          }
+          var t = readHour(), i = 0;
+          for (var k = 0; k < SCHEDULE.length - 1; k++) { if (t >= SCHEDULE[k][0] && t < SCHEDULE[k + 1][0]) { i = k; break; } }
+          var a = THEMES[SCHEDULE[i][1]], b = THEMES[SCHEDULE[i + 1][1]];
+          var h0 = SCHEDULE[i][0], h1 = SCHEDULE[i + 1][0];
+          var p = (SCHEDULE[i][1] === SCHEDULE[i + 1][1] || h1 === h0) ? 0 : (function (x) { return x * x * (3 - 2 * x); })((t - h0) / (h1 - h0));
+          var mb = mix(a.bg, b.bg, p);
+          return {
+            bg: [mb[0], mb[1], Math.min(34, mb[2])], ac: mix(a.ac, b.ac, p), gl: mix(a.gl, b.gl, p),
+            text: lerp(a.text, b.text, p), dim: lerp(a.dim, b.dim, p), name: p < 0.5 ? SCHEDULE[i][1] : SCHEDULE[i + 1][1]
+          };
+        }
+        function hslToHex(h, s, l) {
+          s /= 100; l /= 100;
+          var k = function (n) { return (n + h / 30) % 12; };
+          var a = s * Math.min(l, 1 - l);
+          var f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
+          var hex = function (x) { return Math.round(x * 255).toString(16).padStart(2, '0'); };
+          return '#' + hex(f(0)) + hex(f(8)) + hex(f(4));
+        }
+        function apply(mode) {
+          var th = resolve(mode), r = document.documentElement.style;
+          var triple = function (prefix, v) {
+            r.setProperty('--' + prefix + '-h', v[0].toFixed(1));
+            r.setProperty('--' + prefix + '-s', v[1].toFixed(1) + '%');
+            r.setProperty('--' + prefix + '-l', v[2].toFixed(1) + '%');
+          };
+          triple('bg', th.bg); triple('ac', th.ac); triple('gl', th.gl);
+          r.setProperty('--text-l', th.text.toFixed(1) + '%');
+          r.setProperty('--dim-l', th.dim.toFixed(1) + '%');
+          document.documentElement.dataset.theme = th.name;
+          document.documentElement.dataset.themeMode = mode;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', hslToHex(th.bg[0], th.bg[1], th.bg[2]));
+          return th;
+        }
+        var mode = savedMode();
+        apply(mode);
+        document.addEventListener('DOMContentLoaded', function () {
+          var sel = document.getElementById('theme-mode');
+          if (!sel) return;
+          sel.value = mode;
+          sel.addEventListener('change', function () {
+            mode = sel.value;
+            try { localStorage.setItem('theme-mode', mode === 'auto' ? '' : mode); } catch (e) {}
+            apply(mode);
+          });
+        });
+      })();
+    </script>
   </head>
   <body>
     <div class="bg-base" aria-hidden="true"></div>
     <div class="bg-glow" aria-hidden="true"></div>
     <div class="bg-vignette" aria-hidden="true"></div>
     <header class="topbar">
-      <a class="logo" href={`${base}/`}>
-        <span class="logo-tm">TRACKMANIA<sup>2</sup></span>
-        <span class="logo-galaxy">GALAXY</span>
+      <a class="logo" href={`${base}/`} aria-label="Trackmania Galaxy home">
+        <img class="logo-img" src={logo.src} alt="Trackmania Galaxy" width="448" height="191" />
       </a>
       <nav>
         <a href={`${base}/`}>Maps</a>
         <a href={`${base}/docs/`}>Docs</a>
         <a href="https://github.com/tomekdot/trackmania-galaxy">GitHub</a>
+        <label class="theme-pick">
+          <span class="sr-only">Theme</span>
+          <select id="theme-mode" aria-label="Theme">
+            <option value="auto">Auto</option>
+            <option value="night">Night</option>
+            <option value="morning">Morning</option>
+            <option value="day">Day</option>
+            <option value="evening">Evening</option>
+          </select>
+        </label>
       </nav>
     </header>
     <main>
