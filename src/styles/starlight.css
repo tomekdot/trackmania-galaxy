@@ -1,31 +1,31 @@
-/* TM² Galaxy blue palette for Starlight — matches the map gallery. */
+/* Same palette as the map gallery and tomekdot.github.io. */
 
 :root,
 :root[data-theme='light'],
 :root[data-theme='dark'] {
-  --sl-color-accent-low: #1a2a6c;
-  --sl-color-accent: #6f86ff;
-  --sl-color-accent-high: #c3cbff;
+  --sl-color-accent-low: hsl(217 91% 27%);
+  --sl-color-accent: hsl(217 91% 60%);
+  --sl-color-accent-high: hsl(217 91% 85%);
   --sl-color-white: #ffffff;
-  --sl-color-gray-1: #e8ecf4;
-  --sl-color-gray-2: #c8cfdc;
-  --sl-color-gray-3: #aeb8cc;
-  --sl-color-gray-4: #5a6480;
-  --sl-color-gray-5: #2a3352;
-  --sl-color-gray-6: #141d3d;
-  --sl-color-black: #0a1430;
-  --sl-color-bg: #0a1430;
-  --sl-color-bg-nav: rgba(10, 20, 48, 0.85);
-  --sl-color-bg-sidebar: rgba(13, 17, 24, 0.92);
-  --sl-color-hairline-light: rgba(174, 184, 204, 0.22);
-  --sl-color-hairline: rgba(174, 184, 204, 0.22);
-  --sl-color-text: #e8ecf4;
-  --sl-color-text-accent: #9db0ff;
-  --sl-color-banner-bg: #141d3d;
+  --sl-color-gray-1: hsl(214 100% 96%);
+  --sl-color-gray-2: hsl(214 60% 85%);
+  --sl-color-gray-3: hsl(214 45% 75%);
+  --sl-color-gray-4: hsl(224 20% 45%);
+  --sl-color-gray-5: hsl(224 38% 20%);
+  --sl-color-gray-6: hsl(224 52% 13%);
+  --sl-color-black: hsl(224 52% 7%);
+  --sl-color-bg: hsl(224 52% 7%);
+  --sl-color-bg-nav: hsl(224 52% 7% / 0.85);
+  --sl-color-bg-sidebar: hsl(224 52% 10% / 0.92);
+  --sl-color-hairline-light: hsl(224 38% 20%);
+  --sl-color-hairline: hsl(224 38% 20%);
+  --sl-color-text: hsl(214 100% 96%);
+  --sl-color-text-accent: hsl(217 91% 78%);
+  --sl-color-banner-bg: hsl(224 52% 13%);
   color-scheme: dark;
 }
 
-/* Radial blue glow backdrop, same as the gallery (no rotating rays) */
+/* Soft radial glows, same as the map gallery and the portfolio */
 body::before {
   content: '';
   position: fixed;
@@ -33,10 +33,9 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 55% 42%, rgba(58, 91, 168, 0.55) 0%, rgba(30, 63, 149, 0.35) 30%, transparent 70%),
-    radial-gradient(ellipse 55% 48% at 6% 96%, rgba(176, 48, 96, 0.35), transparent 65%);
+    radial-gradient(960px 540px at 15% -8%, hsl(245 80% 60% / 0.16), transparent 70%),
+    radial-gradient(760px 440px at 88% 2%, hsl(245 80% 60% / 0.11), transparent 68%);
 }
 
-/* Sharp, game-menu-like chrome */
 .sl-markdown-content a { text-underline-offset: 3px; }
-.sidebar { border-right: 1px solid rgba(174, 184, 204, 0.18); }
+.sidebar { border-right: 1px solid hsl(224 38% 20%); }
