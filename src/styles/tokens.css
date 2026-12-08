@@ -28,6 +28,8 @@
   --bg-3: hsl(var(--bg-h) var(--bg-s) min(42%, calc(min(30%, var(--bg-l)) + 9%)));
   --bg: var(--bg-0);
   --panel: hsl(var(--bg-h) var(--bg-s) min(30%, var(--bg-l)) / 0.82);
+  /* Sticky bars: near-opaque so card images never show through the text */
+  --panel-solid: hsl(var(--bg-h) var(--bg-s) min(30%, var(--bg-l)) / 0.94);
 
   /* Borders and text */
   --border: hsl(var(--bg-h) 30% 92% / 0.13);
@@ -71,6 +73,7 @@
 
   /* Layout */
   --header-h: 64px;
+  --pin-top: var(--header-h);
   --page-max: 1200px;
   --pad-x: clamp(16px, 4vw, 48px);
 

@@ -235,6 +235,44 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
       })();
     </script>
     <script is:inline>
+      // The header steps out of the way on scroll down and returns on scroll up,
+      // so the pinned search bar can sit at the very top of the viewport.
+      (function () {
+        var root = document.documentElement;
+        var topbar = document.querySelector('.topbar');
+        if (!topbar) return;
+        var last = window.scrollY;
+        var ticking = false;
+
+        function expand() { root.classList.remove('header-collapsed'); }
+
+        function update() {
+          ticking = false;
+          var y = window.scrollY;
+          var delta = y - last;
+          if (Math.abs(delta) < 6) return;
+          last = y;
+
+          var menu = document.getElementById('theme-menu');
+          var menuOpen = menu && !menu.hidden;
+          var focusInHeader = topbar.contains(document.activeElement);
+
+          if (y < 90 || delta < 0 || menuOpen || focusInHeader) expand();
+          else root.classList.add('header-collapsed');
+        }
+
+        window.addEventListener('scroll', function () {
+          if (ticking) return;
+          ticking = true;
+          window.requestAnimationFrame(update);
+        }, { passive: true });
+
+        document.addEventListener('focusin', function (e) {
+          if (topbar.contains(e.target)) expand();
+        });
+      })();
+    </script>
+    <script is:inline>
       // Fall back to the original remote thumbnail if a local WebP is missing.
       // Error events don't bubble, so listen in the capture phase.
       document.addEventListener('error', function (e) {

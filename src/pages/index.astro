@@ -111,21 +111,27 @@ const datasetLd = {
     </h1>
     <p class="tagline">Pursuit and Goal Hunt — every map from the official Feedback episode.</p>
 
-    <dl class="stat-tiles">
-      <div class="stat-tile">
-        <dt>Maps</dt>
-        <dd>{totals.maps}</dd>
-      </div>
-      <div class="stat-tile">
-        <dt>Pursuit</dt>
-        <dd>{totals.pursuit}</dd>
-      </div>
-      <div class="stat-tile">
-        <dt>Goal Hunt</dt>
-        <dd>{totals.goalHunt}</dd>
-      </div>
-    </dl>
-    {updatedLabel && <p class="hero-updated">Updated <time datetime={updatedIso}>{updatedLabel}</time></p>}
+    <div class="hero-stats">
+      <dl class="stat-tiles">
+        <div class="stat-tile">
+          <dt>Maps</dt>
+          <dd>{totals.maps}</dd>
+        </div>
+        <div class="stat-tile">
+          <dt>Pursuit</dt>
+          <dd>{totals.pursuit}</dd>
+        </div>
+        <div class="stat-tile">
+          <dt>Goal Hunt</dt>
+          <dd>{totals.goalHunt}</dd>
+        </div>
+      </dl>
+      {updatedLabel && (
+        <p class="hero-updated">
+          Updated <time datetime={updatedIso}>{updatedLabel}</time>
+        </p>
+      )}
+    </div>
 
     <div class="hero-actions">
       <a class="btn primary" href="#browse" id="browse-cta">Browse maps</a>
@@ -134,65 +140,92 @@ const datasetLd = {
   </section>
 
   <section class="browse" id="browse" aria-label="Search and filters">
-    <div class="search-row">
-      <div class="search-field">
-        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M16.5 16.5 21 21" />
-        </svg>
-        <input
-          id="q"
-          type="search"
-          name="q"
-          placeholder="Search maps or mappers..."
-          autocomplete="off"
-          spellcheck="false"
-          aria-label="Search maps or mappers"
-        />
-        <button class="q-clear" type="button" id="q-clear" aria-label="Clear search" hidden>×</button>
-      </div>
-      <p class="result-count" id="count" role="status" aria-live="polite">{totals.maps} maps</p>
-    </div>
+    <div class="pinbar" id="pinbar">
+      <div class="search-row">
+        <div class="search-field">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M16.5 16.5 21 21" />
+          </svg>
+          <input
+            id="q"
+            type="search"
+            name="q"
+            placeholder="Search maps or mappers..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search maps or mappers"
+          />
+          <button class="q-clear" type="button" id="q-clear" aria-label="Clear search" hidden>×</button>
+        </div>
 
-    <div class="facets">
-      <div class="facet">
-        <span class="facet-label" id="env-label">Environment</span>
-        <div class="chips" role="group" aria-labelledby="env-label">
-          {envValues.map((e) => (
-            <button class="chip" type="button" data-facet="env" data-value={e} aria-pressed="false">
-              <span class="chip-label">{e}</span>
-              <span class="chip-count">{countOf('environment', e)}</span>
-            </button>
-          ))}
+        <button
+          class="filters-btn"
+          type="button"
+          id="filters-btn"
+          aria-expanded="false"
+          aria-controls="filters-pop"
+          aria-label="Filters"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+          <span class="fb-label">Filters</span>
+          <span class="pin-badge" id="filters-count" hidden>0</span>
+        </button>
+
+        <p class="result-count" id="count" role="status" aria-live="polite">{totals.maps} maps</p>
+      </div>
+
+      <!-- Populated by the script: a copy of the chip rows below, for scrolling deep -->
+      <div class="filters-pop" id="filters-pop" tabindex="-1" hidden>
+        <div class="pop-actions">
+          <button class="chip clear-all" type="button" id="clear-all-pop">Clear all</button>
         </div>
       </div>
-
-      <div class="facet">
-        <span class="facet-label" id="mode-label">Mode</span>
-        <div class="chips" role="group" aria-labelledby="mode-label">
-          {modeValues.map((e) => (
-            <button class="chip" type="button" data-facet="mode" data-value={e} aria-pressed="false">
-              <span class="chip-label">{e}</span>
-              <span class="chip-count">{countOf('mode', e)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <label class="sort">
-        <span class="facet-label">Sort</span>
-        <select id="sort">
-          <option value="newest">Newest</option>
-          <option value="name">Name</option>
-          <option value="mapper">Mapper</option>
-        </select>
-      </label>
     </div>
 
-    <div class="active-filters" id="active-filters" hidden>
-      <span class="af-label">Active filters</span>
-      <div class="af-chips" id="af-chips"></div>
-      <button class="chip clear-all" type="button" id="clear-all">Clear all</button>
+    <div class="browse-panel">
+      <div class="facets" id="facets-inline">
+        <div class="facet">
+          <span class="facet-label" id="env-label">Environment</span>
+          <div class="chips" role="group" aria-labelledby="env-label">
+            {envValues.map((e) => (
+              <button class="chip" type="button" data-facet="env" data-value={e} aria-pressed="false">
+                <span class="chip-label">{e}</span>
+                <span class="chip-count">{countOf('environment', e)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="facet">
+          <span class="facet-label" id="mode-label">Mode</span>
+          <div class="chips" role="group" aria-labelledby="mode-label">
+            {modeValues.map((e) => (
+              <button class="chip" type="button" data-facet="mode" data-value={e} aria-pressed="false">
+                <span class="chip-label">{e}</span>
+                <span class="chip-count">{countOf('mode', e)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label class="sort">
+          <span class="facet-label">Sort</span>
+          <select id="sort">
+            <option value="newest">Newest</option>
+            <option value="name">Name</option>
+            <option value="mapper">Mapper</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="active-filters" id="active-filters" hidden>
+        <span class="af-label">Active filters</span>
+        <div class="af-chips" id="af-chips"></div>
+        <button class="chip clear-all" type="button" id="clear-all">Clear all</button>
+      </div>
     </div>
   </section>
 
@@ -200,13 +233,14 @@ const datasetLd = {
     {firstBatch.map((m, i) => (
       <article class="card" data-slug={m.slug}>
         <div class="thumb">
+          <span class="thumb-fill" style={`background-image:url("${m.thumb}")`} aria-hidden="true"></span>
           <img
             src={m.thumb}
             alt={`${m.name} — map thumbnail`}
             width="512"
             height="512"
-            loading={i < 4 ? 'eager' : 'lazy'}
-            decoding={i < 4 ? 'sync' : 'async'}
+            loading={i < 3 ? 'eager' : 'lazy'}
+            decoding={i < 3 ? 'sync' : 'async'}
             fetchpriority={i === 0 ? 'high' : undefined}
             data-fallback={m.thumbnail}
           />
@@ -283,7 +317,29 @@ const datasetLd = {
       var sortSel = document.getElementById('sort');
       var sentinel = document.getElementById('sentinel');
       var modal = document.getElementById('map-modal');
+      var filtersBtn = document.getElementById('filters-btn');
+      var filtersPop = document.getElementById('filters-pop');
+      var filtersCount = document.getElementById('filters-count');
+      var clearAllPop = document.getElementById('clear-all-pop');
+      var inlineFacets = document.getElementById('facets-inline');
+
+      /* The popover is a copy of the inline chip rows: one state, two views.
+         Cloned ids get a -pop suffix so the document keeps unique ids. */
+      var renamed = {};
+      var facetClone = inlineFacets.cloneNode(true);
+      Array.prototype.forEach.call(facetClone.querySelectorAll('[id]'), function (n) {
+        renamed[n.id] = n.id + '-pop';
+        n.id = n.id + '-pop';
+      });
+      Array.prototype.forEach.call(facetClone.querySelectorAll('[aria-labelledby]'), function (n) {
+        n.setAttribute('aria-labelledby', n.getAttribute('aria-labelledby').split(' ').map(function (id) {
+          return renamed[id] || id;
+        }).join(' '));
+      });
+      filtersPop.insertBefore(facetClone, filtersPop.firstChild);
+
       var chips = Array.prototype.slice.call(document.querySelectorAll('.chip[data-facet]'));
+      var sortPop = document.getElementById('sort-pop');
 
       var KNOWN_ENV = {};
       var KNOWN_MODE = {};
@@ -372,13 +428,18 @@ const datasetLd = {
         card.dataset.slug = m.slug;
 
         var thumb = el('div', 'thumb');
+        var fill = el('span', 'thumb-fill');
+        fill.style.backgroundImage = 'url("' + m.thumb + '")';
+        fill.setAttribute('aria-hidden', 'true');
+        thumb.appendChild(fill);
+
         var img = el('img');
         img.src = m.thumb;
         img.alt = m.name + ' — map thumbnail';
         img.width = 512;
         img.height = 512;
-        img.loading = 'lazy';
-        img.decoding = 'async';
+        img.loading = index < 3 ? 'eager' : 'lazy';
+        img.decoding = index < 3 ? 'sync' : 'async';
         if (m.full) img.dataset.fallback = m.full;
         thumb.appendChild(img);
 
@@ -419,7 +480,7 @@ const datasetLd = {
         var slice = view.slice(shown, shown + BATCH);
         if (!slice.length) return;
         var frag = document.createDocumentFragment();
-        for (var i = 0; i < slice.length; i++) frag.appendChild(cardEl(slice[i], -1));
+        for (var i = 0; i < slice.length; i++) frag.appendChild(cardEl(slice[i], shown + i));
         grid.appendChild(frag);
         shown += slice.length;
       }
@@ -465,6 +526,10 @@ const datasetLd = {
           afChips.appendChild(chip);
         });
         afBox.hidden = active.length === 0;
+        filtersCount.hidden = active.length === 0;
+        filtersCount.textContent = String(active.length);
+        filtersBtn.setAttribute('aria-label', active.length ? 'Filters, ' + active.length + ' active' : 'Filters');
+        clearAllPop.hidden = active.length === 0;
       }
 
       function render(reset) {
@@ -481,6 +546,7 @@ const datasetLd = {
         q.value = state.q;
         qClear.hidden = !state.q;
         sortSel.value = state.sort;
+        if (sortPop) sortPop.value = state.sort;
       }
 
       function resetFilters() {
@@ -545,6 +611,43 @@ const datasetLd = {
         state.sort = sortSel.value;
         render(true);
         writeURL('push');
+      });
+      if (sortPop) {
+        sortPop.addEventListener('change', function () {
+          state.sort = sortPop.value;
+          render(true);
+          writeURL('push');
+        });
+      }
+
+      /* ── Filters popover ───────────────────────────────────────────── */
+      function openPop() {
+        filtersPop.hidden = false;
+        filtersBtn.setAttribute('aria-expanded', 'true');
+        filtersPop.focus();
+      }
+      function closePop(refocus) {
+        if (filtersPop.hidden) return;
+        filtersPop.hidden = true;
+        filtersBtn.setAttribute('aria-expanded', 'false');
+        if (refocus) filtersBtn.focus();
+      }
+
+      filtersBtn.addEventListener('click', function () {
+        if (filtersPop.hidden) openPop(); else closePop(true);
+      });
+      document.addEventListener('click', function (e) {
+        if (filtersPop.hidden) return;
+        if (!e.target.closest) return;
+        if (e.target.closest('#filters-pop') || e.target.closest('#filters-btn')) return;
+        closePop(false);
+      });
+      filtersPop.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); closePop(true); }
+      });
+      clearAllPop.addEventListener('click', function () {
+        resetFilters();
+        closePop(true);
       });
 
       moreBtn.addEventListener('click', function () {
