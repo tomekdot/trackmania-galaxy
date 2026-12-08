@@ -2417,7 +2417,14 @@
   "stars_total": 639,
   "yn_rating": null,
   "yn_votes": null,
-  "screenshots": [],
+  "screenshots": [
+   {
+    "url": "https://files-v4.live.maniaplanet.com/maps/0c442c3c4a/vCqoFAEA_5HtD4dV2i_Yep7KSz7.jpg",
+    "caption": "workflow test - to be discarded",
+    "author": "workflow-test",
+    "date": "2026-12-08"
+   }
+  ],
   "records": [],
   "events": [],
   "memories": []
