@@ -20,6 +20,8 @@ const cases = [
   ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3', { kind: 'iframe', label: 'YouTube' }],
   ['https://medal.tv/clips/12345', { kind: 'iframe', label: 'Medal.tv' }],
   ['https://www.medal.tv/games/trackmania/clips/abc123def', { kind: 'iframe', label: 'Medal.tv' }],
+  // Share links carry ?invite=... — the clip id must still be extracted
+  ['https://medal.tv/games/tm-stadium/clips/o4SLJPhDb5p8keKS2?invite=cr-MSxqZmwsNjMwODg5MzI4', { kind: 'iframe', label: 'Medal.tv' }],
   ['https://clips.twitch.tv/AmazingClipName', { kind: 'iframe', label: 'Twitch' }],
   ['https://www.twitch.tv/videos/123456789', { kind: 'iframe', label: 'Twitch' }],
   ['https://example.com/some/direct-video.webm?token=1', { kind: 'video', label: 'Video' }],
