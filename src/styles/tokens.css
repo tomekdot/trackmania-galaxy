@@ -1,0 +1,82 @@
+/* ── Shared design tokens ──────────────────────────────────────────────────
+   Hand-synced with the portfolio (tomekdot.github.io). Both sites live on the
+   same origin and share the "theme-mode" storage key, so the palette must stay
+   identical: when you change a token here, change it in the portfolio too.
+   Keep this file portable — no component styles, tokens only.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Theme channels. `scripts/theme.js` rewrites these five triples at runtime
+     for the four time-of-day themes; the values below are the Night defaults
+     and the no-JS fallback. */
+  --bg-h: 223;
+  --bg-s: 44%;
+  --bg-l: 10%;
+  --ac-h: 216;
+  --ac-s: 92%;
+  --ac-l: 64%;
+  --gl-h: 242;
+  --gl-s: 78%;
+  --gl-l: 62%;
+  --text-l: 96%;
+  --dim-l: 78%;
+
+  /* Surfaces — never pure black, always a tinted navy */
+  --bg-0: hsl(var(--bg-h) var(--bg-s) min(30%, var(--bg-l)));
+  --bg-1: hsl(var(--bg-h) var(--bg-s) min(34%, calc(min(30%, var(--bg-l)) + 3%)));
+  --bg-2: hsl(var(--bg-h) var(--bg-s) min(38%, calc(min(30%, var(--bg-l)) + 6%)));
+  --bg-3: hsl(var(--bg-h) var(--bg-s) min(42%, calc(min(30%, var(--bg-l)) + 9%)));
+  --bg: var(--bg-0);
+  --panel: hsl(var(--bg-h) var(--bg-s) min(30%, var(--bg-l)) / 0.82);
+
+  /* Borders and text */
+  --border: hsl(var(--bg-h) 30% 92% / 0.13);
+  --border-strong: hsl(var(--bg-h) 30% 92% / 0.26);
+  --text: hsl(var(--bg-h) 26% var(--text-l));
+  --text-dim: hsl(var(--bg-h) 20% var(--dim-l));
+  --muted: var(--text-dim);
+  --heading: var(--text);
+
+  /* Accent and glow — hue comes from the active theme */
+  --accent: hsl(var(--ac-h) var(--ac-s) var(--ac-l));
+  --accent-high: hsl(var(--ac-h) var(--ac-s) calc(var(--ac-l) + 14%));
+  --accent-soft: hsl(var(--ac-h) var(--ac-s) var(--ac-l) / 0.12);
+  --accent-line: hsl(var(--ac-h) var(--ac-s) var(--ac-l) / 0.42);
+  --glow: hsl(var(--gl-h) var(--gl-s) var(--gl-l) / 0.16);
+  --glow-soft: hsl(var(--gl-h) var(--gl-s) var(--gl-l) / 0.1);
+
+  /* Semantics: violet = AI, green = status, amber = stars, red = danger (hover) */
+  --violet: hsl(258 92% 74%);
+  --green: hsl(152 63% 55%);
+  --amber: hsl(38 95% 62%);
+  --red: hsl(0 78% 66%);
+  /* Legacy aliases used by the map pages */
+  --pink: var(--violet);
+  --cyan: hsl(188 84% 60%);
+  --blue: var(--accent);
+  --gold: var(--amber);
+  --gray-ui: var(--text-dim);
+
+  /* Elevation — tinted, never pure black */
+  --shadow: hsl(var(--bg-h) 70% 3% / 0.55);
+  --shadow-strong: hsl(var(--bg-h) 70% 2% / 0.72);
+
+  /* Shape and type */
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-pill: 999px;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Layout */
+  --header-h: 64px;
+  --page-max: 1200px;
+  --pad-x: clamp(16px, 4vw, 48px);
+
+  color-scheme: dark;
+}
+
+@media (max-width: 640px) {
+  :root { --header-h: 56px; }
+}

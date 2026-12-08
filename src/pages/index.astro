@@ -2,17 +2,17 @@
 import Layout from '../components/Layout.astro';
 import logo from '../assets/images/logo.webp';
 import maps from '../data/maps.json';
+import cache from '../../data/maps.json';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const envs = [...new Set(maps.map((m) => m.environment))].filter(Boolean).sort();
-const pursuitCount = maps.filter((m) => m.mode === 'Pursuit').length;
-const goalHuntCount = maps.filter((m) => m.mode === 'Goal Hunt').length;
-// Maps render in batches of 10. The first batch is server-rendered below so the
-// grid has content immediately (no layout shift) and the LCP image is in the HTML.
-const BATCH = 10;
+const ENV_ORDER = ['Canyon', 'Lagoon', 'Stadium', 'Valley'];
+const MODE_ORDER = ['Pursuit', 'Goal Hunt'];
+const BATCH = 24;
 
-// Precompute the display caption (dedup a mode prefix already in the name) and
-// the local optimized WebP thumbnail path. Shared by SSR and the client renderer.
+// Map UID lives in the raw cache (data/maps.json); join it in at build time so
+// the gallery can show and copy it without shipping the whole MX payload.
+const uidBySlug = new Map(cache.map((c) => [c.slug, c.uid]));
+
 const cards = maps.map((m) => {
   const modeLabel = m.mode || 'Map';
   const rawName = m.name || '';
@@ -22,193 +22,798 @@ const cards = maps.map((m) => {
     const rest = rawName.slice(modeLabel.length).replace(/^\s*[-–—:]\s*/, '').trim();
     if (rest) displayName = rest; else showMode = false;
   }
-  return { ...m, modeLabel, displayName, showMode, thumb: `${base}/thumbs/${m.slug}.webp` };
+  return {
+    ...m,
+    modeLabel,
+    displayName,
+    showMode,
+    thumb: `${base}/thumbs/${m.slug}.webp`,
+    uid: uidBySlug.get(m.slug) || '',
+  };
 });
-const firstBatch = cards.slice(0, BATCH);
-// Embed only the fields the gallery client needs — a smaller JSON parses faster
-// on slow mobile CPUs (lower Total Blocking Time). Map detail pages read the full
-// maps.json server-side, so the extra fields aren't needed here.
-const slim = cards.map((m) => ({
-  slug: m.slug, name: m.name, mapper: m.mapper, mode: m.mode, environment: m.environment,
-  thumbnail: m.thumbnail, modeLabel: m.modeLabel, displayName: m.displayName, showMode: m.showMode, thumb: m.thumb,
+
+// Server order is the client's default order (Newest), so the first batch that
+// is server-rendered stays valid when the client script takes over.
+const byNewest = cards.slice().sort((a, b) =>
+  (b.uploaded || '').localeCompare(a.uploaded || '') ||
+  a.name.localeCompare(b.name, 'en') ||
+  a.slug.localeCompare(b.slug)
+);
+
+const totals = {
+  maps: cards.length,
+  pursuit: cards.filter((m) => m.mode === 'Pursuit').length,
+  goalHunt: cards.filter((m) => m.mode === 'Goal Hunt').length,
+};
+
+const envValues = [
+  ...ENV_ORDER.filter((e) => cards.some((m) => m.environment === e)),
+  ...[...new Set(cards.map((m) => m.environment).filter((e) => e && !ENV_ORDER.includes(e)))],
+];
+const modeValues = [
+  ...MODE_ORDER.filter((e) => cards.some((m) => m.mode === e)),
+  ...[...new Set(cards.map((m) => m.mode).filter((e) => e && !MODE_ORDER.includes(e)))],
+];
+const countOf = (key, value) => cards.filter((m) => m[key] === value).length;
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const prettyDate = (iso) => {
+  if (!iso) return '';
+  const [y, mo, d] = iso.split('-').map(Number);
+  if (!y || !mo || !d) return iso;
+  return `${d} ${MONTHS[mo - 1]} ${y}`;
+};
+const updatedIso = cards.map((m) => m.uploaded).filter(Boolean).sort().pop() || '';
+const updatedLabel = prettyDate(updatedIso);
+
+const firstBatch = byNewest.slice(0, BATCH);
+
+const slim = byNewest.map((m) => ({
+  slug: m.slug,
+  name: m.name,
+  mapper: m.mapper || '',
+  mode: m.mode || '',
+  environment: m.environment || '',
+  modeLabel: m.modeLabel,
+  displayName: m.displayName,
+  showMode: m.showMode,
+  thumb: m.thumb,
+  full: m.thumbnail,
+  uid: m.uid,
+  uploaded: m.uploaded || '',
+  stars: m.stars_avg ?? null,
+  votes: m.stars_total ?? null,
 }));
 const json = JSON.stringify(slim).replace(/</g, '\\u003c');
+
+const title = `Trackmania Galaxy — ${totals.maps} Pursuit & Goal Hunt maps`;
+const description = `Community wiki for TrackMania² Galaxy: ${totals.maps} Pursuit and Goal Hunt maps (${totals.pursuit} Pursuit, ${totals.goalHunt} Goal Hunt) with thumbnails, community ratings, records and screenshots. Search and filter the collection.`;
+
+const datasetLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: 'Trackmania Galaxy — Pursuit & Goal Hunt map collection',
+  description,
+  url: new URL(`${base}/`, Astro.site).href,
+  keywords: ['Trackmania', 'TrackMania Galaxy', 'Pursuit', 'Goal Hunt', 'map collection'],
+  creator: { '@type': 'Person', name: 'tomekdot', url: 'https://tomekdot.github.io/' },
+  ...(updatedIso ? { dateModified: updatedIso } : {}),
+  isBasedOn: 'https://github.com/tomekdot/pursuit-maps',
+  variableMeasured: ['Map name', 'Mapper', 'Mode', 'Environment', 'Thumbnail', 'Community rating'],
+  inLanguage: 'en',
+};
 ---
-<Layout title={`Trackmania Galaxy — ${maps.length} Pursuit & Goal Hunt maps`} description={`Community wiki for TrackMania² Galaxy: ${maps.length} Pursuit and Goal Hunt maps with thumbnails, ratings, records and screenshots. Search, filter by environment, submit your own.`}>
-  <section class="hero">
-    <h1 class="hero-logo-wrap">
+
+<Layout title={title} description={description} section="maps" lastUpdated={updatedLabel} jsonLd={datasetLd}>
+  <section class="hero" aria-labelledby="hero-title">
+    <h1 class="hero-logo-wrap" id="hero-title">
       <img class="hero-logo" src={logo.src} alt="Trackmania Galaxy" width="448" height="191" />
     </h1>
-    <p class="tagline">Pursuit · Goal Hunt — every map, every record</p>
-    <div class="stats">
-      <div><b>{maps.length}</b><span>maps</span></div>
-      <div><b>{pursuitCount}</b><span>pursuit</span></div>
-      <div><b>{goalHuntCount}</b><span>goal hunt</span></div>
+    <p class="tagline">Pursuit and Goal Hunt — every map from the official Feedback episode.</p>
+
+    <dl class="stat-tiles">
+      <div class="stat-tile">
+        <dt>Maps</dt>
+        <dd>{totals.maps}</dd>
+      </div>
+      <div class="stat-tile">
+        <dt>Pursuit</dt>
+        <dd>{totals.pursuit}</dd>
+      </div>
+      <div class="stat-tile">
+        <dt>Goal Hunt</dt>
+        <dd>{totals.goalHunt}</dd>
+      </div>
+    </dl>
+    {updatedLabel && <p class="hero-updated">Updated <time datetime={updatedIso}>{updatedLabel}</time></p>}
+
+    <div class="hero-actions">
+      <a class="btn primary" href="#browse" id="browse-cta">Browse maps</a>
+      <a class="btn" href={`${base}/docs/`}>Docs</a>
     </div>
   </section>
 
-  <section class="controls">
-    <input id="q" type="search" placeholder="Search maps or mappers…" autocomplete="off" aria-label="Search maps or mappers" />
-    <div class="chips" id="chips">
-      <button class="chip active" data-env="">All</button>
-      {envs.map((e) => <button class="chip" data-env={e}>{e}</button>)}
-      <button class="chip" data-mode="Pursuit">Pursuit only</button>
-      <button class="chip" data-mode="Goal Hunt">Goal Hunt only</button>
+  <section class="browse" id="browse" aria-label="Search and filters">
+    <div class="search-row">
+      <div class="search-field">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M16.5 16.5 21 21" />
+        </svg>
+        <input
+          id="q"
+          type="search"
+          name="q"
+          placeholder="Search maps or mappers..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search maps or mappers"
+        />
+        <button class="q-clear" type="button" id="q-clear" aria-label="Clear search" hidden>×</button>
+      </div>
+      <p class="result-count" id="count" role="status" aria-live="polite">{totals.maps} maps</p>
+    </div>
+
+    <div class="facets">
+      <div class="facet">
+        <span class="facet-label" id="env-label">Environment</span>
+        <div class="chips" role="group" aria-labelledby="env-label">
+          {envValues.map((e) => (
+            <button class="chip" type="button" data-facet="env" data-value={e} aria-pressed="false">
+              <span class="chip-label">{e}</span>
+              <span class="chip-count">{countOf('environment', e)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="facet">
+        <span class="facet-label" id="mode-label">Mode</span>
+        <div class="chips" role="group" aria-labelledby="mode-label">
+          {modeValues.map((e) => (
+            <button class="chip" type="button" data-facet="mode" data-value={e} aria-pressed="false">
+              <span class="chip-label">{e}</span>
+              <span class="chip-count">{countOf('mode', e)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <label class="sort">
+        <span class="facet-label">Sort</span>
+        <select id="sort">
+          <option value="newest">Newest</option>
+          <option value="name">Name</option>
+          <option value="mapper">Mapper</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="active-filters" id="active-filters" hidden>
+      <span class="af-label">Active filters</span>
+      <div class="af-chips" id="af-chips"></div>
+      <button class="chip clear-all" type="button" id="clear-all">Clear all</button>
     </div>
   </section>
 
   <section class="grid" id="grid" aria-label="Map gallery">
     {firstBatch.map((m, i) => (
-      <a class="card" href={`${base}/maps/${m.slug}/`} data-env={m.environment || ''} data-mode={m.mode || ''}>
+      <article class="card" data-slug={m.slug}>
         <div class="thumb">
           <img
             src={m.thumb}
-            alt={`${m.name} thumbnail`}
+            alt={`${m.name} — map thumbnail`}
             width="512"
             height="512"
-            loading={i === 0 ? 'eager' : 'lazy'}
-            decoding={i === 0 ? 'sync' : 'async'}
-            fetchpriority={i === 0 ? 'high' : 'auto'}
+            loading={i < 4 ? 'eager' : 'lazy'}
+            decoding={i < 4 ? 'sync' : 'async'}
+            fetchpriority={i === 0 ? 'high' : undefined}
             data-fallback={m.thumbnail}
           />
         </div>
         <div class="card-body">
-          <h2 class="card-title">
-            {m.showMode && <><span class="mode">{m.modeLabel}</span>{' - '}</>}
-            <span class="name">{m.displayName}</span>
+          <h2 class="card-title" title={m.name}>
+            <a class="card-link" href={`${base}/maps/${m.slug}/`} title={m.name}>{m.displayName}</a>
           </h2>
-          <p class="mapper">{m.mapper || 'unknown'}</p>
+          {m.mapper ? (
+            <p class="card-by">
+              by{' '}
+              <button class="mapper-btn" type="button" data-mapper={m.mapper} aria-label={`Show maps by ${m.mapper}`}>{m.mapper}</button>
+            </p>
+          ) : (
+            <p class="card-by">mapper unknown</p>
+          )}
+          <div class="card-badges">
+            {m.mode && <span class="badge">{m.modeLabel}</span>}
+            {m.environment && <span class="badge">{m.environment}</span>}
+          </div>
         </div>
-      </a>
+      </article>
     ))}
   </section>
 
-  <div class="load-row">
-    <p id="counter" class="counter">Showing {firstBatch.length} / {cards.length}</p>
-    <button id="more" class="btn" type="button">Load more</button>
+  <div class="empty-state" id="empty" hidden>
+    <p class="empty-title">No maps found</p>
+    <p class="empty-sub">Try a different search, or remove a filter.</p>
+    <button class="btn primary" type="button" id="empty-clear">Clear filters</button>
   </div>
-  <div id="sentinel"></div>
-  <p id="empty" hidden>No maps match your search.</p>
+
+  <div class="load-row">
+    <p class="counter" id="counter">Showing {firstBatch.length} of {cards.length}</p>
+    <button class="btn" id="more" type="button">Load more</button>
+  </div>
+  <div id="sentinel" aria-hidden="true"></div>
+
+  <!-- Map detail modal: deep-linked as #<slug> -->
+  <div class="modal" id="map-modal" hidden>
+    <div class="modal-backdrop" data-close="true"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" type="button" id="modal-close" aria-label="Close map details">×</button>
+      <div class="modal-media">
+        <img id="modal-img" src="" alt="" width="512" height="512" decoding="async" />
+      </div>
+      <div class="modal-body">
+        <h2 class="modal-title" id="modal-title"></h2>
+        <p class="modal-by" id="modal-by"></p>
+        <div class="badges" id="modal-badges"></div>
+        <dl class="modal-facts" id="modal-facts"></dl>
+        <div class="modal-actions">
+          <button class="btn modal-pager" type="button" id="modal-prev" aria-label="Previous map">←</button>
+          <button class="btn modal-pager" type="button" id="modal-next" aria-label="Next map">→</button>
+          <a class="btn primary" id="modal-page" href="#">Open full page</a>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script type="application/json" id="map-data" set:html={json} />
 
   <script is:inline define:vars={{ base, BATCH }}>
-    // Defer interactive setup to idle time so parsing the map JSON doesn't block
-    // first paint (lower Total Blocking Time). The first cards are server-rendered.
     function init() {
-    const DATA = JSON.parse(document.getElementById('map-data').textContent);
-    const grid = document.getElementById('grid');
-    const q = document.getElementById('q');
-    const chips = [...document.querySelectorAll('.chip')];
-    const more = document.getElementById('more');
-    const counter = document.getElementById('counter');
-    const sentinel = document.getElementById('sentinel');
-    const empty = document.getElementById('empty');
+      var DATA = JSON.parse(document.getElementById('map-data').textContent);
+      var grid = document.getElementById('grid');
+      var q = document.getElementById('q');
+      var qClear = document.getElementById('q-clear');
+      var countEl = document.getElementById('count');
+      var emptyBox = document.getElementById('empty');
+      var afBox = document.getElementById('active-filters');
+      var afChips = document.getElementById('af-chips');
+      var moreBtn = document.getElementById('more');
+      var counter = document.getElementById('counter');
+      var sortSel = document.getElementById('sort');
+      var sentinel = document.getElementById('sentinel');
+      var modal = document.getElementById('map-modal');
+      var chips = Array.prototype.slice.call(document.querySelectorAll('.chip[data-facet]'));
 
-    let env = '';
-    let mode = '';
-    let filtered = DATA;
-    let shown = BATCH; // first batch is already server-rendered in the grid
-
-    function el(tag, cls, text) {
-      const n = document.createElement(tag);
-      if (cls) n.className = cls;
-      if (text != null) n.textContent = text;
-      return n;
-    }
-
-    function cardEl(m) {
-      const a = el('a', 'card');
-      a.href = base + '/maps/' + m.slug + '/';
-      a.dataset.env = m.environment || '';
-      a.dataset.mode = m.mode || '';
-
-      const thumb = el('div', 'thumb');
-      const img = el('img');
-      img.src = m.thumb;
-      img.alt = m.name + ' thumbnail';
-      img.width = 512; img.height = 512;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.dataset.fallback = m.thumbnail;
-      thumb.appendChild(img);
-
-      const body = el('div', 'card-body');
-      const title = el('h2', 'card-title');
-      if (m.showMode) {
-        title.appendChild(el('span', 'mode', m.modeLabel));
-        title.appendChild(document.createTextNode(' - '));
-      }
-      title.appendChild(el('span', 'name', m.displayName));
-      body.appendChild(title);
-      body.appendChild(el('p', 'mapper', m.mapper || 'unknown'));
-
-      a.appendChild(thumb);
-      a.appendChild(body);
-      return a;
-    }
-
-    function renderBatch() {
-      const next = filtered.slice(shown, shown + BATCH);
-      const frag = document.createDocumentFragment();
-      next.forEach((m) => frag.appendChild(cardEl(m)));
-      grid.appendChild(frag);
-      shown += next.length;
-      counter.textContent = 'Showing ' + shown + ' / ' + filtered.length;
-      more.hidden = shown >= filtered.length;
-      empty.hidden = filtered.length > 0;
-    }
-
-    function apply() {
-      const t = q.value.trim().toLowerCase();
-      filtered = DATA.filter((m) =>
-        (!t || m.name.toLowerCase().includes(t) || (m.mapper || '').toLowerCase().includes(t)) &&
-        (!env || m.environment === env) &&
-        (!mode || m.mode === mode)
-      );
-      grid.innerHTML = ''; // safe: clearing only; card content is built via textContent
-      shown = 0;
-      renderBatch();
-    }
-
-    let debounce;
-    q.addEventListener('input', () => {
-      clearTimeout(debounce);
-      debounce = setTimeout(apply, 150);
-    });
-
-    const modeChips = chips.filter((c) => c.dataset.mode !== undefined);
-    const envChips = chips.filter((c) => c.dataset.mode === undefined);
-    for (const chip of chips) {
-      chip.addEventListener('click', () => {
-        if (chip.dataset.mode !== undefined) {
-          const wasActive = chip.classList.contains('active');
-          modeChips.forEach((c) => c.classList.remove('active'));
-          mode = wasActive ? '' : chip.dataset.mode;
-          if (!wasActive) chip.classList.add('active');
-        } else {
-          env = chip.dataset.env;
-          envChips.forEach((c) => c.classList.remove('active'));
-          chip.classList.add('active');
-        }
-        apply();
+      var KNOWN_ENV = {};
+      var KNOWN_MODE = {};
+      DATA.forEach(function (m) {
+        if (m.environment) KNOWN_ENV[m.environment] = 1;
+        if (m.mode) KNOWN_MODE[m.mode] = 1;
       });
-    }
 
-    more.addEventListener('click', renderBatch);
+      var state = { q: '', env: new Set(), mode: new Set(), sort: 'newest' };
+      var view = DATA;
+      var shown = 0;
+      var currentSlug = null;
+      var lastFocus = null;
 
-    // Infinite scroll: load the next batch when the sentinel approaches.
-    new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && shown < filtered.length) renderBatch();
-    }, { rootMargin: '500px' }).observe(sentinel);
+      /* ── URL state ─────────────────────────────────────────────────── */
+      function readURL() {
+        var p = new URLSearchParams(location.search);
+        state.q = (p.get('q') || '').trim();
+        state.env = new Set((p.get('env') || '').split(',').filter(function (v) { return v && KNOWN_ENV[v]; }));
+        state.mode = new Set((p.get('mode') || '').split(',').filter(function (v) { return v && KNOWN_MODE[v]; }));
+        var s = p.get('sort');
+        state.sort = s === 'name' || s === 'mapper' ? s : 'newest';
+      }
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement !== q) {
+      function queryString() {
+        var p = new URLSearchParams();
+        if (state.q) p.set('q', state.q);
+        if (state.env.size) p.set('env', Array.from(state.env).join(','));
+        if (state.mode.size) p.set('mode', Array.from(state.mode).join(','));
+        if (state.sort !== 'newest') p.set('sort', state.sort);
+        /* Keep preview params (?theme=, ?hour=) intact. */
+        var cur = new URLSearchParams(location.search);
+        ['theme', 'hour'].forEach(function (k) {
+          var v = cur.get(k);
+          if (v) p.set(k, v);
+        });
+        var qs = p.toString();
+        return location.pathname + (qs ? '?' + qs : '');
+      }
+
+      function writeURL(kind) {
+        var url = queryString() + (currentSlug ? '#' + currentSlug : '');
+        var now = location.pathname + location.search + location.hash;
+        if (now === url) return;
+        if (kind === 'push') history.pushState(history.state, '', url);
+        else history.replaceState(history.state, '', url);
+      }
+
+      /* ── Filtering and sorting ─────────────────────────────────────── */
+      function matches(m, opts) {
+        var o = opts || {};
+        if (state.q) {
+          var needle = state.q.toLowerCase();
+          if ((m.name + ' ' + m.mapper).toLowerCase().indexOf(needle) === -1) return false;
+        }
+        if (!o.skipEnv && state.env.size && !state.env.has(m.environment)) return false;
+        if (!o.skipMode && state.mode.size && !state.mode.has(m.mode)) return false;
+        return true;
+      }
+
+      function sorted(list) {
+        var out = list.slice();
+        if (state.sort === 'name') {
+          out.sort(function (a, b) {
+            return a.name.localeCompare(b.name, 'en', { numeric: true }) || a.slug.localeCompare(b.slug);
+          });
+        } else if (state.sort === 'mapper') {
+          out.sort(function (a, b) {
+            return (a.mapper || '~').localeCompare(b.mapper || '~', 'en') || a.name.localeCompare(b.name, 'en');
+          });
+        }
+        /* newest: DATA is already ordered newest-first at build time */
+        return out;
+      }
+
+      /* ── Card rendering ────────────────────────────────────────────── */
+      function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      }
+
+      function cardEl(m, index) {
+        var card = el('article', 'card');
+        card.dataset.slug = m.slug;
+
+        var thumb = el('div', 'thumb');
+        var img = el('img');
+        img.src = m.thumb;
+        img.alt = m.name + ' — map thumbnail';
+        img.width = 512;
+        img.height = 512;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        if (m.full) img.dataset.fallback = m.full;
+        thumb.appendChild(img);
+
+        var body = el('div', 'card-body');
+        var title = el('h2', 'card-title');
+        title.title = m.name;
+        var link = el('a', 'card-link', m.displayName);
+        link.href = base + '/maps/' + m.slug + '/';
+        link.title = m.name;
+        title.appendChild(link);
+        body.appendChild(title);
+
+        if (m.mapper) {
+          var by = el('p', 'card-by', 'by ');
+          var btn = el('button', 'mapper-btn', m.mapper);
+          btn.type = 'button';
+          btn.dataset.mapper = m.mapper;
+          btn.setAttribute('aria-label', 'Show maps by ' + m.mapper);
+          by.appendChild(btn);
+          body.appendChild(by);
+        } else {
+          body.appendChild(el('p', 'card-by', 'mapper unknown'));
+        }
+
+        if (m.mode || m.environment) {
+          var badges = el('div', 'card-badges');
+          if (m.mode) badges.appendChild(el('span', 'badge', m.modeLabel));
+          if (m.environment) badges.appendChild(el('span', 'badge', m.environment));
+          body.appendChild(badges);
+        }
+
+        card.appendChild(thumb);
+        card.appendChild(body);
+        return card;
+      }
+
+      function appendBatch() {
+        var slice = view.slice(shown, shown + BATCH);
+        if (!slice.length) return;
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < slice.length; i++) frag.appendChild(cardEl(slice[i], -1));
+        grid.appendChild(frag);
+        shown += slice.length;
+      }
+
+      function paintChrome() {
+        chips.forEach(function (chip) {
+          var facet = chip.getAttribute('data-facet');
+          var set = facet === 'env' ? state.env : state.mode;
+          chip.setAttribute('aria-pressed', String(set.has(chip.getAttribute('data-value'))));
+
+          var n = DATA.filter(function (m) {
+            return (facet === 'env' ? m.environment : m.mode) === chip.getAttribute('data-value') &&
+              matches(m, { skipEnv: facet === 'env', skipMode: facet === 'mode' });
+          }).length;
+          var label = chip.querySelector('.chip-count');
+          if (label) label.textContent = String(n);
+        });
+
+        var total = view.length;
+        countEl.textContent = total === DATA.length ? total + ' maps' : total + ' of ' + DATA.length + ' maps';
+        counter.textContent = 'Showing ' + Math.min(shown, total) + ' of ' + total;
+        moreBtn.hidden = shown >= total;
+        emptyBox.hidden = total !== 0;
+        grid.hidden = total === 0;
+
+        // Removable active-filter chips
+        var active = [];
+        if (state.q) active.push({ kind: 'q', value: state.q, label: '“' + state.q + '”' });
+        state.env.forEach(function (v) { active.push({ kind: 'env', value: v, label: v }); });
+        state.mode.forEach(function (v) { active.push({ kind: 'mode', value: v, label: v }); });
+
+        afChips.textContent = '';
+        active.forEach(function (item) {
+          var chip = el('button', 'chip removable');
+          chip.type = 'button';
+          chip.dataset.kind = item.kind;
+          chip.dataset.value = item.value;
+          chip.setAttribute('aria-label', 'Remove filter ' + item.label);
+          chip.appendChild(el('span', 'chip-label', item.label));
+          var x = el('span', 'chip-remove', '×');
+          x.setAttribute('aria-hidden', 'true');
+          chip.appendChild(x);
+          afChips.appendChild(chip);
+        });
+        afBox.hidden = active.length === 0;
+      }
+
+      function render(reset) {
+        view = sorted(DATA.filter(function (m) { return matches(m); }));
+        if (reset) {
+          grid.textContent = '';
+          shown = 0;
+          appendBatch();
+        }
+        paintChrome();
+      }
+
+      function syncControls() {
+        q.value = state.q;
+        qClear.hidden = !state.q;
+        sortSel.value = state.sort;
+      }
+
+      function resetFilters() {
+        state.q = '';
+        state.env = new Set();
+        state.mode = new Set();
+        syncControls();
+        render(true);
+        writeURL('push');
+      }
+
+      /* ── Search ────────────────────────────────────────────────────── */
+      var searchTimer;
+      q.addEventListener('input', function () {
+        qClear.hidden = !q.value;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () {
+          state.q = q.value.trim();
+          render(true);
+          writeURL('replace');
+        }, 150);
+      });
+      q.addEventListener('change', function () { writeURL('push'); });
+      q.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(searchTimer);
+          state.q = q.value.trim();
+          render(true);
+          writeURL('push');
+        }
+        if (e.key === 'Escape' && q.value) {
+          e.preventDefault();
+          q.value = '';
+          qClear.hidden = true;
+          state.q = '';
+          render(true);
+          writeURL('push');
+        }
+      });
+      qClear.addEventListener('click', function () {
+        q.value = '';
+        qClear.hidden = true;
+        state.q = '';
+        render(true);
+        writeURL('push');
+        q.focus();
+      });
+
+      /* ── Facets, sort, paging ──────────────────────────────────────── */
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var set = chip.getAttribute('data-facet') === 'env' ? state.env : state.mode;
+          var value = chip.getAttribute('data-value');
+          if (set.has(value)) set.delete(value); else set.add(value);
+          render(true);
+          writeURL('push');
+        });
+      });
+
+      sortSel.addEventListener('change', function () {
+        state.sort = sortSel.value;
+        render(true);
+        writeURL('push');
+      });
+
+      moreBtn.addEventListener('click', function () {
+        appendBatch();
+        paintChrome();
+      });
+
+      afChips.addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        if (chip.dataset.kind === 'q') { q.value = ''; qClear.hidden = true; state.q = ''; }
+        else if (chip.dataset.kind === 'env') state.env.delete(chip.dataset.value);
+        else state.mode.delete(chip.dataset.value);
+        render(true);
+        writeURL('push');
+      });
+
+      document.getElementById('clear-all').addEventListener('click', resetFilters);
+      document.getElementById('empty-clear').addEventListener('click', resetFilters);
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          if (entries[0].isIntersecting && shown < view.length) {
+            appendBatch();
+            paintChrome();
+          }
+        }, { rootMargin: '600px' }).observe(sentinel);
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== '/') return;
+        var tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
         e.preventDefault();
         q.focus();
+      });
+
+      /* ── "Browse maps" scrolls to the toolbar ─────────────────────── */
+      var browseCta = document.getElementById('browse-cta');
+      if (browseCta) {
+        browseCta.addEventListener('click', function (e) {
+          e.preventDefault();
+          var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          document.getElementById('browse').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+          q.focus({ preventScroll: true });
+        });
       }
-    });
+
+      /* ── Modal ─────────────────────────────────────────────────────── */
+      var modalImg = document.getElementById('modal-img');
+      var modalTitle = document.getElementById('modal-title');
+      var modalBy = document.getElementById('modal-by');
+      var modalBadges = document.getElementById('modal-badges');
+      var modalFacts = document.getElementById('modal-facts');
+      var modalPage = document.getElementById('modal-page');
+      var modalPrev = document.getElementById('modal-prev');
+      var modalNext = document.getElementById('modal-next');
+      var modalClose = document.getElementById('modal-close');
+
+      function findMap(slug) {
+        for (var i = 0; i < DATA.length; i++) if (DATA[i].slug === slug) return DATA[i];
+        return null;
+      }
+
+      function showModal(m) {
+        if (!currentSlug) lastFocus = document.activeElement;
+
+        modalImg.src = m.thumb;
+        if (m.full) modalImg.dataset.fallback = m.full;
+        modalImg.alt = m.name + ' — map thumbnail';
+        modalTitle.textContent = m.name;
+
+        modalBy.textContent = '';
+        if (m.mapper) {
+          modalBy.appendChild(document.createTextNode('by '));
+          var byBtn = el('button', 'mapper-btn', m.mapper);
+          byBtn.type = 'button';
+          byBtn.dataset.mapper = m.mapper;
+          byBtn.addEventListener('click', function () { filterByMapper(m.mapper); });
+          modalBy.appendChild(byBtn);
+        } else {
+          modalBy.textContent = 'Mapper unknown';
+        }
+
+        modalBadges.textContent = '';
+        if (m.mode) modalBadges.appendChild(el('span', 'badge accent', m.modeLabel));
+        if (m.environment) modalBadges.appendChild(el('span', 'badge', m.environment));
+
+        modalFacts.textContent = '';
+        function fact(label, node) {
+          modalFacts.appendChild(el('dt', null, label));
+          var dd = el('dd');
+          dd.appendChild(node);
+          modalFacts.appendChild(dd);
+        }
+        if (m.uid) {
+          var code = el('code', null, m.uid);
+          var copy = el('button', 'btn ghost fact-copy', 'Copy UID');
+          copy.type = 'button';
+          copy.dataset.uid = m.uid;
+          copy.addEventListener('click', function () {
+            var uid = copy.dataset.uid;
+            var done = function () {
+              copy.textContent = 'Copied';
+              setTimeout(function () { copy.textContent = 'Copy UID'; }, 1500);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(uid).then(done, function () { done(); });
+            } else {
+              var ta = document.createElement('textarea');
+              ta.value = uid;
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand('copy'); } catch (err) { /* ignore */ }
+              ta.remove();
+              done();
+            }
+          });
+          var wrap = el('span');
+          wrap.appendChild(code);
+          wrap.appendChild(copy);
+          fact('Map UID', wrap);
+        }
+        if (m.stars != null) fact('Community rating', document.createTextNode(m.stars.toFixed(1) + '/5 (' + (m.votes || 0) + ' votes)'));
+        if (m.uploaded) fact('Uploaded', document.createTextNode(m.uploaded));
+
+        modalPage.href = base + '/maps/' + m.slug + '/';
+
+        var index = view.findIndex(function (x) { return x.slug === m.slug; });
+        modalPrev.disabled = index <= 0;
+        modalNext.disabled = index === -1 || index >= view.length - 1;
+
+        currentSlug = m.slug;
+        modal.hidden = false;
+        document.body.classList.add('modal-open');
+        modalClose.focus();
+      }
+
+      function hideModal() {
+        currentSlug = null;
+        modal.hidden = true;
+        document.body.classList.remove('modal-open');
+        modalImg.removeAttribute('src');
+        if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+        lastFocus = null;
+      }
+
+      function openModal(slug) {
+        var m = findMap(slug);
+        if (!m) return;
+        showModal(m);
+        history.pushState({ modal: slug }, '', '#' + slug);
+      }
+
+      function closeModal() {
+        if (history.state && history.state.modal) {
+          history.back();
+        } else {
+          hideModal();
+          history.replaceState(history.state, '', queryString());
+        }
+      }
+
+      function step(delta) {
+        if (!currentSlug) return;
+        var index = view.findIndex(function (x) { return x.slug === currentSlug; });
+        var next = view[index + delta];
+        if (!next) return;
+        showModal(next);
+        history.replaceState({ modal: next.slug }, '', '#' + next.slug);
+      }
+
+      function filterByMapper(name) {
+        state.q = name;
+        syncControls();
+        if (currentSlug) {
+          hideModal();
+          history.replaceState(history.state, '', queryString());
+        }
+        render(true);
+        writeURL('push');
+      }
+
+      function syncModalFromHash() {
+        var slug = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+        var m = slug ? findMap(slug) : null;
+        if (m) {
+          if (currentSlug !== slug) showModal(m);
+        } else if (currentSlug) {
+          hideModal();
+        }
+      }
+
+      grid.addEventListener('click', function (e) {
+        var card = e.target.closest('.card');
+        if (!card) return;
+
+        var mapperBtn = e.target.closest('.mapper-btn');
+        if (mapperBtn) {
+          e.preventDefault();
+          filterByMapper(mapperBtn.dataset.mapper);
+          return;
+        }
+
+        var link = e.target.closest('.card-link');
+        if (!link) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        openModal(card.dataset.slug);
+      });
+
+      modal.addEventListener('click', function (e) {
+        if (e.target.closest('[data-close]') || e.target.closest('#modal-close')) closeModal();
+      });
+      modalPrev.addEventListener('click', function () { step(-1); });
+      modalNext.addEventListener('click', function () { step(1); });
+
+      modal.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); return; }
+        if (e.key === 'ArrowRight') { e.preventDefault(); step(1); return; }
+        if (e.key !== 'Tab') return;
+
+        var focusable = Array.prototype.filter.call(
+          modal.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+          function (n) { return n.offsetParent !== null; }
+        );
+        if (!focusable.length) return;
+        var first = focusable[0];
+        var last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+
+      function stateKey() {
+        return [
+          state.q,
+          Array.from(state.env).sort().join(','),
+          Array.from(state.mode).sort().join(','),
+          state.sort
+        ].join('|');
+      }
+
+      window.addEventListener('popstate', function () {
+        var before = stateKey();
+        readURL();
+        syncControls();
+        /* Re-render only when the URL actually changed state — otherwise the
+           focused card would be replaced while focus returns to it. */
+        if (stateKey() !== before) render(true);
+        syncModalFromHash();
+      });
+
+      /* ── Boot ──────────────────────────────────────────────────────── */
+      readURL();
+      syncControls();
+
+      var clean = !state.q && !state.env.size && !state.mode.size && state.sort === 'newest';
+      if (clean) {
+        /* Keep the server-rendered first batch: no re-render, no image reload. */
+        view = DATA;
+        shown = grid.children.length;
+        paintChrome();
+      } else {
+        render(true);
+      }
+      syncModalFromHash();
     }
+
     if ('requestIdleCallback' in window) requestIdleCallback(init, { timeout: 1500 });
     else setTimeout(init, 100);
   </script>

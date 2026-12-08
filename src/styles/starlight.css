@@ -1,27 +1,35 @@
-/* Same palette as the map gallery and tomekdot.github.io. */
+/* Starlight (docs) mapped onto the shared tokens in tokens.css.
+   The time-of-day theme script runs in the docs <head> too, so docs follow the
+   same four themes as the map gallery — hence no light palette here. */
 
 :root,
 :root[data-theme='light'],
 :root[data-theme='dark'] {
-  --sl-color-accent-low: hsl(217 91% 27%);
-  --sl-color-accent: hsl(217 91% 60%);
-  --sl-color-accent-high: hsl(217 91% 85%);
-  --sl-color-white: #ffffff;
-  --sl-color-gray-1: hsl(214 100% 96%);
-  --sl-color-gray-2: hsl(214 60% 85%);
-  --sl-color-gray-3: hsl(214 45% 75%);
-  --sl-color-gray-4: hsl(224 20% 45%);
-  --sl-color-gray-5: hsl(224 38% 20%);
-  --sl-color-gray-6: hsl(224 52% 13%);
-  --sl-color-black: hsl(224 52% 7%);
-  --sl-color-bg: hsl(224 52% 7%);
-  --sl-color-bg-nav: hsl(224 52% 7% / 0.85);
-  --sl-color-bg-sidebar: hsl(224 52% 10% / 0.92);
-  --sl-color-hairline-light: hsl(224 38% 20%);
-  --sl-color-hairline: hsl(224 38% 20%);
-  --sl-color-text: hsl(214 100% 96%);
-  --sl-color-text-accent: hsl(217 91% 78%);
-  --sl-color-banner-bg: hsl(224 52% 13%);
+  --sl-color-accent-low: hsl(var(--ac-h) var(--ac-s) 26%);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--accent-high);
+
+  --sl-color-white: var(--text);
+  --sl-color-gray-1: var(--text);
+  --sl-color-gray-2: hsl(var(--bg-h) 22% calc(var(--text-l) - 6%));
+  --sl-color-gray-3: var(--text-dim);
+  --sl-color-gray-4: hsl(var(--bg-h) 18% calc(var(--dim-l) - 22%));
+  --sl-color-gray-5: var(--border-strong);
+  --sl-color-gray-6: var(--bg-2);
+  --sl-color-black: var(--bg-1);
+
+  --sl-color-bg: var(--bg-0);
+  --sl-color-bg-nav: var(--panel);
+  --sl-color-bg-sidebar: var(--panel);
+  --sl-color-hairline-light: var(--border);
+  --sl-color-hairline: var(--border);
+  --sl-color-text: var(--text);
+  --sl-color-text-accent: var(--accent-high);
+  --sl-color-banner-bg: var(--bg-2);
+
+  --sl-font: var(--font-sans);
+  --sl-font-mono: var(--font-mono);
+
   color-scheme: dark;
 }
 
@@ -33,9 +41,20 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(960px 540px at 15% -8%, hsl(245 80% 60% / 0.16), transparent 70%),
-    radial-gradient(760px 440px at 88% 2%, hsl(245 80% 60% / 0.11), transparent 68%);
+    radial-gradient(960px 540px at 15% -8%, var(--glow), transparent 70%),
+    radial-gradient(760px 440px at 88% 2%, var(--glow-soft), transparent 68%);
 }
 
+body { background: var(--bg-0); }
+
 .sl-markdown-content a { text-underline-offset: 3px; }
-.sidebar { border-right: 1px solid hsl(224 38% 20%); }
+.sidebar { border-right: 1px solid var(--border); }
+.site-title { font-weight: 700; letter-spacing: -0.01em; }
+
+/* Time-of-day themes already cover light/dark; hide the now-inert toggle. */
+starlight-theme-select { display: none; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
