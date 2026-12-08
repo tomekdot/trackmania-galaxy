@@ -6,6 +6,7 @@ import maps from '../data/maps.json';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const envs = [...new Set(maps.map((m) => m.environment))].filter(Boolean).sort();
 const pursuitCount = maps.filter((m) => m.mode === 'Pursuit').length;
+const goalHuntCount = maps.filter((m) => m.mode === 'Goal Hunt').length;
 // Maps render in batches of 10. The first batch is server-rendered below so the
 // grid has content immediately (no layout shift) and the LCP image is in the HTML.
 const BATCH = 10;
@@ -33,7 +34,7 @@ const slim = cards.map((m) => ({
 }));
 const json = JSON.stringify(slim).replace(/</g, '\\u003c');
 ---
-<Layout title="Trackmania Galaxy — 262 Pursuit & Goal Hunt maps" description="Community wiki for TrackMania² Galaxy: 262 Pursuit and Goal Hunt maps with thumbnails, ratings, records and screenshots. Search, filter by environment, submit your own.">
+<Layout title={`Trackmania Galaxy — ${maps.length} Pursuit & Goal Hunt maps`} description={`Community wiki for TrackMania² Galaxy: ${maps.length} Pursuit and Goal Hunt maps with thumbnails, ratings, records and screenshots. Search, filter by environment, submit your own.`}>
   <section class="hero">
     <h1 class="hero-logo-wrap">
       <img class="hero-logo" src={logo.src} alt="Trackmania Galaxy" width="448" height="191" />
@@ -42,6 +43,7 @@ const json = JSON.stringify(slim).replace(/</g, '\\u003c');
     <div class="stats">
       <div><b>{maps.length}</b><span>maps</span></div>
       <div><b>{pursuitCount}</b><span>pursuit</span></div>
+      <div><b>{goalHuntCount}</b><span>goal hunt</span></div>
     </div>
   </section>
 

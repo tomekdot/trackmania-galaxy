@@ -6,9 +6,10 @@ how agents stay in sync across sessions. Do not delete this file.
 
 ## Project
 
-Community wiki for the TrackMania² Galaxy title pack: 262 Pursuit & Goal Hunt
-maps with thumbnails, ratings, search, filters, per-map galleries, records,
-history and memories, plus documentation. Static site, no server, no database.
+Community wiki for the TrackMania² Galaxy title pack: every Pursuit & Goal Hunt
+map from the official Feedback episode, with thumbnails, ratings, search, filters,
+per-map galleries, records, history and memories, plus documentation. Static site,
+no server, no database.
 
 - Astro 7 + Starlight, GitHub Pages at tomekdot.github.io/trackmania-galaxy/
 - Node.js 22+
@@ -22,9 +23,36 @@ npm run dev       # http://localhost:4321/trackmania-galaxy/
 npm run build     # static output in dist/
 npm run preview
 npm test          # checks videoEmbed() URL recognition
+npm run sync:maps # import new maps from tomekdot/pursuit-maps
 ```
 
 Run `npm test` and `npm run build` before committing; both must pass.
+
+## Map data — weekly sync from pursuit-maps
+
+`src/data/maps.json` is the site's map list. It is topped up from
+[tomekdot/pursuit-maps](https://github.com/tomekdot/pursuit-maps), a public
+dataset that follows the official ManiaPlanet Feedback episode and refreshes
+daily. `.github/workflows/sync-maps.yml` runs the sync every Monday at 06:00 UTC
+(and on demand) and dispatches `deploy.yml` afterwards, because a push made with
+`GITHUB_TOKEN` does not start other workflows.
+
+`scripts/sync-pursuit-maps.mjs`:
+
+- reads `data/feedback_full.json` from the dataset (uid, hash, name, ratings)
+- skips every uid already present in `data/maps.json` (the raw cache)
+- enriches new maps through the ManiaExchange API (author, environment,
+  map type, upload date, MX id)
+- writes the entry to `src/data/maps.json` in alphabetical position, adds the
+  cache row to `data/maps.json`, and renders a 512×512 WebP thumbnail into
+  `public/thumbs/<slug>.webp` with sharp
+- never touches `screenshots`, `records`, `events` or `memories`, so community
+  submissions survive a sync; `--ratings` refreshes only the vote numbers
+
+Flags: `--dry-run`, `--limit N`, `--ratings`, `--dataset FILE|URL`.
+Commits made by the workflow are SSH-signed with the `SYNC_SIGNING_KEY` secret.
+A map listed on Feedback before ManiaExchange indexes it is skipped and picked
+up on the next run.
 
 ## Layout
 
@@ -35,6 +63,8 @@ Run `npm test` and `npm run build` before committing; both must pass.
 - `src/content/docs/docs/*.md` — Starlight wiki pages
 - `src/lib/video-embed.js` — video URL → inline embed logic
 - `scripts/check-video-embed.mjs` — URL recognition checks (`npm test`)
+- `scripts/sync-pursuit-maps.mjs` — weekly map import (`npm run sync:maps`)
+- `public/thumbs/` — 512×512 WebP thumbnails, one per slug
 - `.github/ISSUE_TEMPLATE/map-record.yml`, `map-history.yml` — community submission forms
 - `src/styles/`, `public/`, `assets/`
 

@@ -8,7 +8,7 @@ sidebar:
 Per-map pages with a community screenshot gallery and a record history. Every map gets its own page; replays and clips can be linked or attached.
 
 :::tip[Open the map gallery]
-Browse all **262 maps** with thumbnails, ratings, search and environment filters in the **[Map Gallery](../../)** — click any map for its dedicated page.
+Browse every map with thumbnails, ratings, search and environment filters in the **[Map Gallery](../../)** — click any map for its dedicated page.
 :::
 
 ## How it works
@@ -36,7 +36,7 @@ Map pages are generated from two public sources, then enriched by the community:
 - A re-run **never overwrites community content**: screenshots, records and descriptions stay intact. New maps from the playlist get new pages.
 
 :::caution
-Coverage: the pages currently mirror the official feedback episode (262 maps). If the server playlist contains maps that are missing here, report them with the issue form — a maintainer adds them to the cache and regenerates.
+Coverage: the map list is synced every week from [tomekdot/pursuit-maps](https://github.com/tomekdot/pursuit-maps), which tracks the official feedback episode. If the server playlist contains maps that are missing here, report them with the issue form and the next sync picks them up.
 :::
 
 ---

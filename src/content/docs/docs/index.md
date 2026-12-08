@@ -17,7 +17,7 @@ Trackmania Galaxy is a community-driven wiki focused on documenting gameplay, ma
 
 | Section | Description |
 |---------|-------------|
-| [Map Gallery](../) | All 262 maps with thumbnails, ratings and record history — search and filter. |
+| [Map Gallery](../) | All maps with thumbnails, ratings and record history — search and filter. |
 | [Getting Started](getting-started/) | New to Trackmania Galaxy? Start here. |
 | [Gameplay Guides](gameplay/) | In-depth guides on mechanics and techniques. |
 | [Pursuit Title Pack](pursuit/) | Updates, zones, vehicles, mechanics. |

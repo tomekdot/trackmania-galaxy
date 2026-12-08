@@ -7,7 +7,7 @@
 
 Community wiki for the **TrackMania² Galaxy** title pack:
 
-- a galaxy-styled map gallery with 262 Pursuit & Goal Hunt maps, thumbnails, ratings, search and filters
+- a galaxy-styled map gallery with every Pursuit & Goal Hunt map, thumbnails, ratings, search and filters
 - documentation: guides, title-update history and contributing rules
 
 Built with **Astro 7 + Starlight** and hosted free on GitHub Pages. This repository was migrated from the previous Jekyll / Just the Docs site; the full Jekyll version is preserved in git history (tag `jekyll-final`).

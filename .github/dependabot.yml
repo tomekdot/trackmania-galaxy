@@ -1,0 +1,27 @@
+version: 2
+
+# Keeps Astro, Starlight, sharp and the Actions used by the deploy/sync
+# workflows current. Minor and patch bumps are grouped so a week of updates
+# arrives as one pull request instead of a dozen.
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+    groups:
+      actions:
+        patterns: ['*']

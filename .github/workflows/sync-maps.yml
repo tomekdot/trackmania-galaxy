@@ -1,0 +1,75 @@
+name: Sync maps
+
+# Pulls new maps from tomekdot/pursuit-maps (which tracks the official
+# ManiaPlanet Feedback episode daily) into the wiki, then asks the Pages
+# workflow to rebuild the site.
+#
+# A push made with GITHUB_TOKEN does not start other workflows, so the deploy
+# is dispatched explicitly at the end of the job.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays, 06:00 UTC (after the pursuit-maps 05:00 run)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-maps
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Import new maps
+        run: node scripts/sync-pursuit-maps.mjs
+
+      - name: Test and build
+        run: |
+          npm test
+          npm run build
+
+      - name: Commit and push
+        id: commit
+        env:
+          SIGNING_KEY: ${{ secrets.SYNC_SIGNING_KEY }}
+        run: |
+          if [ -z "$(git status --porcelain src/data/maps.json data/maps.json public/thumbs)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No new maps this week."
+            exit 0
+          fi
+          git config user.name tomekdot
+          git config user.email 73403480+tomekdot@users.noreply.github.com
+          if [ -n "$SIGNING_KEY" ]; then
+            printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/signing_key"
+            chmod 600 "$RUNNER_TEMP/signing_key"
+            git config gpg.format ssh
+            git config user.signingkey "$RUNNER_TEMP/signing_key"
+            git config commit.gpgsign true
+          fi
+          git add src/data/maps.json data/maps.json public/thumbs
+          git commit -m "chore: sync new maps from pursuit-maps"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger deploy
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run deploy.yml --ref main
