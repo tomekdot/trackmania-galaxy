@@ -82,7 +82,7 @@ starlight-theme-select { display: none; }
 .docs-right { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
 
 /* Compact search button, keeps Pagefind search available */
-.docs-right site-search button {
+.docs-right site-search button[data-open-modal] {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -96,8 +96,8 @@ starlight-theme-select { display: none; }
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
-.docs-right site-search button:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-2); }
-.docs-right site-search kbd { display: none; }
+.docs-right site-search button[data-open-modal]:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-2); }
+.docs-right site-search button[data-open-modal] kbd { display: none; }
 
 /* Theme picker (shared look with the map gallery) */
 .theme-picker { position: relative; }
@@ -213,6 +213,30 @@ starlight-theme-select { display: none; }
 .wiki-empty { margin: 0; padding: 4px 10px; font-size: 0.8rem; color: var(--text-dim); }
 
 /* Table of contents card in the right rail (sticky, active section highlighted) */
+.docs-columns { display: block; }
+.main-pane { min-width: 0; }
+.docs-toc { display: none; }
+mobile-starlight-toc { display: none !important; }
+html { --sl-mobile-toc-height: 0rem !important; }
+
+@media (min-width: 72em) {
+  .docs-columns { display: flex; align-items: flex-start; }
+  .main-pane { flex: 1 1 auto; min-width: 0; }
+  .docs-toc {
+    display: block;
+    flex: 0 0 17rem;
+    width: 17rem;
+    position: sticky;
+    top: var(--sl-nav-height);
+    height: calc(100vh - var(--sl-nav-height));
+    overflow-y: auto;
+    border-left: 1px solid var(--border);
+  }
+  .docs-toc .right-sidebar-panel { display: block !important; }
+  .docs-toc .right-sidebar-panel .sl-container { width: auto; max-width: none; }
+  .toc-mobile { display: none; }
+}
+
 .right-sidebar-panel { padding: 1rem; }
 .right-sidebar-panel .sl-container { width: auto; max-width: none; }
 .right-sidebar-panel nav {
@@ -247,11 +271,53 @@ starlight-theme-select { display: none; }
   transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 .right-sidebar-panel li a:hover { color: var(--text); background: var(--bg-2); }
+.right-sidebar-panel nav > ul > li > a { color: var(--text); font-size: 0.82rem; }
+.right-sidebar-panel nav ul ul a { color: var(--text-dim); font-size: 0.76rem; }
 .right-sidebar-panel li a[aria-current='true'] {
   color: var(--accent-high);
   background: var(--accent-soft);
   border-left-color: var(--accent);
   font-weight: 500;
+}
+
+/* Collapsible "On this page" below the xl breakpoint, framed like the rail card */
+.toc-mobile { display: none; }
+@media (max-width: 71.999em) {
+  .toc-mobile {
+    display: block;
+    margin: 1.5rem var(--sl-content-pad-x) 0;
+    padding: 0 16px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .toc-mobile summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+  }
+  .toc-mobile summary::-webkit-details-marker { display: none; }
+  .toc-mobile summary svg { color: var(--text-dim); transition: transform 0.15s ease; }
+  .toc-mobile[open] summary svg { transform: rotate(90deg); }
+  .toc-mobile nav { border-top: 1px solid var(--border); padding: 10px 0 12px; max-height: 60vh; overflow-y: auto; }
+  .toc-mobile ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .toc-mobile a { display: block; padding: 3px 0; color: var(--text-dim); font-size: 0.8rem; text-decoration: none; }
+  .toc-mobile a:hover { color: var(--accent-high); }
+  .toc-mobile li.depth-1 a { padding-left: 1rem; font-size: 0.76rem; }
+  .toc-mobile li.depth-2 a { padding-left: 2rem; font-size: 0.74rem; }
+
+  /* The framed box replaces the fixed mobile bar. */
+  mobile-starlight-toc { display: none !important; }
+  html { --sl-mobile-toc-height: 0rem !important; }
 }
 
 /* Article typography, closer to the portfolio docs */
@@ -266,6 +332,9 @@ starlight-theme-select { display: none; }
   border-radius: var(--radius-sm);
   background: var(--bg-1);
 }
+.sl-markdown-content .doc-figure { margin: 1.5rem 0; }
+.sl-markdown-content .doc-figure img { display: block; width: 100%; }
+.sl-markdown-content .doc-figure figcaption { margin-top: 6px; color: var(--text-dim); font-size: 0.8rem; }
 
 /* Previous / next page cards */
 .pagination-links a {

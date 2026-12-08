@@ -105,3 +105,29 @@ const repo = 'https://github.com/tomekdot/trackmania-galaxy';
     if (window.GalaxyTheme) window.GalaxyTheme.onChange(sync);
   })();
 </script>
+
+<script is:inline>
+  // Caption standalone Markdown images with their alt text, like the portfolio
+  // docs: <p><img></p> becomes <figure><img><figcaption>.
+  (function () {
+    function run() {
+      var root = document.querySelector('.sl-markdown-content');
+      if (!root) return;
+      root.querySelectorAll('p > img').forEach(function (img) {
+        var p = img.parentElement;
+        if (p.children.length !== 1 || p.textContent.trim()) return;
+        var fig = document.createElement('figure');
+        fig.className = 'doc-figure';
+        p.replaceWith(fig);
+        fig.appendChild(img);
+        if (img.alt) {
+          var cap = document.createElement('figcaption');
+          cap.textContent = img.alt;
+          fig.appendChild(cap);
+        }
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+  })();
+</script>

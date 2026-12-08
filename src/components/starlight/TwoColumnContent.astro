@@ -1,0 +1,55 @@
+---
+// Two columns on desktop (article + sticky "On this page" rail) and a framed,
+// collapsible table of contents above the article on narrower screens.
+const { toc } = Astro.locals.starlightRoute;
+
+function flatten(items, depth = 0, out = []) {
+  for (const item of items) {
+    out.push({ slug: item.slug, text: item.text, depth });
+    if (item.children && item.children.length) flatten(item.children, depth + 1, out);
+  }
+  return out;
+}
+
+const tocItems = toc ? flatten(toc.items) : [];
+---
+
+<div class="docs-columns">
+  <div class="main-pane">
+    {tocItems.length > 0 && (
+      <details class="toc-mobile" id="toc-mobile">
+        <summary>
+          <span>On this page</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </summary>
+        <nav aria-label="On this page">
+          <ul>
+            <li><a href="#_top">Overview</a></li>
+            {tocItems.map((item) => (
+              <li class={`depth-${item.depth}`}><a href={`#${item.slug}`}>{item.text}</a></li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+    )}
+    <slot />
+  </div>
+  {toc && (
+    <aside class="docs-toc print:hidden" aria-label="On this page">
+      <slot name="right-sidebar" />
+    </aside>
+  )}
+</div>
+
+<script is:inline>
+  // Close the mobile table of contents after picking a section.
+  (function () {
+    var box = document.getElementById('toc-mobile');
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('a')) box.open = false;
+    });
+  })();
+</script>
