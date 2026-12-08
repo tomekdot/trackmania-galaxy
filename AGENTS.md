@@ -113,11 +113,13 @@ When adding a host: add a matcher to that module AND a case to
 
 ### Commit style
 
-Lowercase Conventional Commits — `type: description` with a lowercase type
+Lowercase Conventional Commits — `type(scope): description` with a lowercase type
 and a lowercase first word of the description, English, e.g.
-`fix: repair Medal.tv clip detection`.
+`fix(video): repair Medal.tv clip detection`.
 Types: `feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert | demo`.
-An optional scope is fine where useful, e.g. `feat(maps): generate map pages`.
+Always add a scope when one applies (`feat(docs):`, `fix(maps):`, `feat(sync):`): it is
+how everyone reading the log sees what exactly is being changed right now. Scopes
+used here: `maps`, `docs`, `wiki`, `sync`, `issues`, `header`, `theme`, `thumbs`, `search`.
 A global `commit.template` (C:/Users/tomekdot/.gitmessage) holds the reminder.
 
 ### Verification
