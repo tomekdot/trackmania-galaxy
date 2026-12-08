@@ -323,10 +323,8 @@ html { --sl-mobile-toc-height: 0rem !important; }
 /* Article typography, closer to the portfolio docs */
 .sl-markdown-content :where(h2) {
   margin-top: 2.5rem;
-  padding-top: 1.75rem;
-  border-top: 1px solid var(--border);
 }
-.sl-markdown-content > :where(h2):first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.sl-markdown-content > :where(h2):first-child { margin-top: 0; }
 .sl-markdown-content img {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
