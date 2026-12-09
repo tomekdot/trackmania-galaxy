@@ -229,7 +229,7 @@ main {
    Compact on purpose: at 1366x768 one full row of cards has to be reachable. */
 .hero {
   position: relative;
-  padding: clamp(8px, 1.4vh, 16px) 0 14px;
+  padding: clamp(8px, 1.4vh, 16px) 0 8px;
   text-align: center;
 }
 .hero::before {
@@ -241,47 +241,46 @@ main {
   pointer-events: none;
   z-index: -1;
 }
-.hero-logo-wrap { line-height: 0; margin: 0 0 8px; }
+.hero-logo-wrap { line-height: 0; margin: 0 0 4px; }
 .hero-logo {
-  width: clamp(148px, 21vw, 204px);
+  width: clamp(132px, 16vw, 168px);
   max-width: 100%;
   height: auto;
   display: inline-block;
 }
 .tagline {
-  margin: 0 auto 10px;
+  margin: 0 auto 6px;
   max-width: 62ch;
   color: var(--text-dim);
   font-size: clamp(0.8rem, 1.4vw, 0.9rem);
   letter-spacing: 0.01em;
 }
 
-/* Tiles and the "Updated" note share one row, so the note costs no height. */
+/* Tiles, proportion bar, legend and date form one centred block. */
 .hero-stats {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px 12px;
-  margin: 0 0 12px;
+  gap: 8px;
+  margin: 0 0 8px;
 }
 .stat-tiles {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+  width: min(100%, 560px);
   margin: 0;
 }
 .stat-tile {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 1px;
-  min-width: 108px;
+  min-width: 0;
   padding: 6px 12px;
   text-align: left;
   background: var(--bg-1);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
   border-radius: var(--radius);
 }
 .stat-tile dt {
@@ -309,6 +308,12 @@ main {
 }
 .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .hero-actions .btn { min-height: 40px; padding: 8px 16px; font-size: 0.85rem; }
+
+/* Short desktop windows (1366x768 and similar): drop the tagline before
+   pushing the first row of cards below the fold. */
+@media (min-width: 901px) and (max-height: 820px) {
+  .tagline { display: none; }
+}
 
 /* ── Buttons ── */
 .btn {
@@ -483,13 +488,13 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px 22px;
+  gap: 12px 24px;
   margin-top: 12px;
 }
-.facet { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.facet { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .facet-label {
   color: var(--text-dim);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -497,7 +502,7 @@ main {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 12px;
   padding: 2px;
 }
 .chip {
@@ -505,7 +510,7 @@ main {
   align-items: center;
   gap: 6px;
   min-height: 34px;
-  padding: 0 12px;
+  padding: 0 9px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-2);
@@ -516,6 +521,8 @@ main {
   transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 .chip:hover { color: var(--text); border-color: var(--border-strong); }
+.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.chip:disabled:hover { color: var(--text-dim); border-color: var(--border); }
 .chip[aria-pressed='true'] {
   color: var(--accent-high);
   background: var(--accent-soft);
@@ -528,6 +535,43 @@ main {
 }
 .chip.removable { gap: 4px; }
 .chip-remove { font-size: 0.95rem; line-height: 1; opacity: 0.8; }
+/* Saved maps chip: only appears once something is saved in this browser */
+.facet-saved { flex-wrap: wrap; }
+.facet-saved[hidden] { display: none; }
+
+/* Clear saved / Undo row, shown only inside the Saved view */
+.saved-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.saved-tools[hidden] { display: none; }
+.saved-tools .chip-count { opacity: 0.8; }
+
+/* First-save privacy toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 400;
+  max-width: min(92vw, 420px);
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--panel-solid);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 18px 40px -22px var(--shadow-strong);
+  color: var(--text);
+  font-size: 0.82rem;
+  text-align: center;
+}
+.toast[hidden] { display: none; }
 
 .sort {
   position: relative;
@@ -538,7 +582,7 @@ main {
 }
 .sort select {
   height: 40px;
-  padding: 0 34px 0 12px;
+  padding: 0 30px 0 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg-2);
@@ -607,11 +651,20 @@ main {
   overflow: hidden;
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
-.card:hover,
 .card:focus-within {
   transform: translateY(-2px);
   border-color: var(--accent-line);
   box-shadow: 0 14px 30px -18px var(--shadow-strong);
+}
+/* Lift and glow only where hover exists and the pointer can be precise:
+   touch screens keep the cards still. */
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-line);
+    box-shadow: 0 18px 34px -20px var(--shadow-strong), 0 0 24px -8px var(--accent-soft);
+  }
+  .card:hover .thumb img { transform: scale(1.04); }
 }
 .thumb {
   position: relative;
@@ -638,7 +691,6 @@ main {
   object-fit: contain;
   transition: transform 0.3s ease;
 }
-.card:hover .thumb img { transform: scale(1.02); }
 
 /* Shown when both the local WebP and the remote thumbnail fail */
 .thumb-missing {
@@ -659,8 +711,8 @@ main {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 14px 12px;
+  gap: 2px;
+  padding: 6px 12px;
   text-align: left;
 }
 .card-title {
@@ -718,15 +770,17 @@ main {
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   /* Pinned to the bottom so cards in one row are the same height without
      reserving two title lines */
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 0;
 }
 .badge {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
@@ -742,9 +796,10 @@ main {
   color: var(--accent-high);
 }
 .badge.rating {
-  border-color: hsl(38 95% 62% / 0.35);
-  background: hsl(38 95% 62% / 0.12);
-  color: var(--amber);
+  border-color: var(--amber);
+  background: var(--amber);
+  color: hsl(30 60% 12%);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -819,14 +874,13 @@ main {
 }
 .modal-close:hover { background: var(--bg-3); border-color: var(--accent-line); }
 .modal-media {
-  aspect-ratio: 1 / 1;
-  align-self: start;
+  align-self: center;
   background: var(--bg-3);
 }
 .modal-media img {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   object-fit: contain;
 }
 .modal-body {
@@ -1144,7 +1198,7 @@ body.modal-open { overflow: hidden; }
 .lightbox[hidden] { display: none; }
 .lb-card {
   position: relative;
-  max-width: min(92vw, 760px);
+  max-width: min(92vw, 1000px);
   padding: 14px;
   background: var(--bg-2);
   border: 1px solid var(--border-strong);
@@ -1273,11 +1327,27 @@ body.modal-open { overflow: hidden; }
   .hero-thumb { max-width: 520px; }
 }
 
-/* Once the filters stack, the chip rows are taller than the pinned bar should
-   be: keep them in the flow and let the Filters popover do the work. */
+/* Below ~1100px the chip groups wrap, but Sort stays on the first line:
+   a two-column grid pins it to row 1 / column 2 while the groups stack. */
+@media (max-width: 1100px) {
+  .facets {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px 24px;
+  }
+  .facet { grid-column: 1; }
+  .sort { grid-row: 1; grid-column: 2; margin-left: 0; }
+}
+
+@media (max-width: 900px) {
+  /* The pinned popover takes over: the inline rows would cost ~200px
+     above the first card. */
+  .browse-panel { display: none; }
+}
+
 @media (max-width: 860px) {
   .facets { gap: 10px 16px; }
-  .sort { margin-left: 0; }
 }
 
 @media (max-width: 720px) {
@@ -1294,9 +1364,6 @@ body.modal-open { overflow: hidden; }
   .facet { flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; }
   .chips { width: 100%; }
   .sort { width: 100%; justify-content: space-between; }
-  /* Phones and small tablets filter from the pinned popover only — the inline
-     rows would cost 200px above the first card. */
-  .browse-panel { display: none; }
 }
 
 @media (max-width: 560px) {
@@ -1305,9 +1372,9 @@ body.modal-open { overflow: hidden; }
   .search-row { gap: 8px; }
   .filters-btn { padding: 0 10px; }
   .filters-btn .fb-label { display: none; }
-  .stat-tile { min-width: 0; flex: 1 1 28%; padding: 6px 10px; }
+  .stat-tile { padding: 6px 10px; }
   .stat-tile dd { font-size: 1.15rem; }
-  .hero-updated { flex-basis: 100%; text-align: center; }
+  .hero-updated { text-align: center; }
   .grid { grid-template-columns: 1fr; }
 }
 
@@ -1362,4 +1429,343 @@ body.modal-open { overflow: hidden; }
   }
   .card:hover { transform: none; }
   .card:hover .thumb img { transform: none; }
+  .hero-aurora { display: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ── Reactive touches ──────────────────────────────────────────────────────
+   Desktop keeps the chip rows inline, so the Filters button only exists on
+   narrow screens; the stat tiles and the environment bar follow the filters. */
+
+@media (min-width: 900px) {
+  .filters-btn { display: none; }
+}
+
+/* Active filters sit right under the search field, inside the pinned bar */
+.pinbar .active-filters { margin-top: 8px; padding-top: 8px; }
+@media (max-width: 720px) {
+  /* One scrollable row, so the pinned bar stays short with several filters */
+  .pinbar .af-label { display: none; }
+  .pinbar .af-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pinbar .af-chips::-webkit-scrollbar { display: none; }
+  .pinbar .af-chips .chip { flex: 0 0 auto; }
+  .pinbar .clear-all { flex: 0 0 auto; }
+}
+
+/* Environment share bar + legend under the stat tiles: both filter */
+.env-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(100%, 560px);
+}
+.env-bar {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 8px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bg-2);
+}
+.env-seg {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+/* 8px tall on purpose; the invisible ::after gives it a ~44px touch target
+   without adding any height to the hero. */
+.env-seg::after {
+  content: '';
+  position: absolute;
+  inset: -18px 0;
+}
+.env-seg:hover { filter: brightness(1.3); }
+.env-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.env-seg[aria-pressed='true'] { outline: 2px solid var(--text); outline-offset: -2px; }
+.env-seg[hidden] { display: none; }
+.env-canyon { background: #e07a3f; }
+.env-stadium { background: #4f8ef7; }
+.env-lagoon { background: #2ec4a6; }
+.env-valley { background: #a78bfa; }
+
+/* Legend: the same environments with names and counts, clickable too */
+.env-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 6px;
+}
+.env-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-dim);
+  font: 500 0.72rem/1 var(--font-sans);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.env-legend-item:hover { color: var(--text); background: var(--bg-2); }
+.env-legend-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.env-legend-item[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.env-legend-item[hidden] { display: none; }
+.env-legend-count {
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+.env-legend-item[aria-pressed='true'] .env-legend-count { color: inherit; }
+
+@keyframes stat-bump {
+  50% { transform: scale(1.12); color: var(--accent-high); }
+}
+.stat-num { display: inline-block; }
+.stat-num.bump { animation: stat-bump 0.2s ease; }
+.stat-of {
+  display: none;
+  margin-left: 1px;
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.stat-tiles.is-filtered .stat-of { display: inline; }
+@media (prefers-reduced-motion: reduce) {
+  .stat-num.bump { animation: none; }
+}
+
+/* Third round: saved maps, search marks, palette, ambient hero */
+
+/* Saved heart: card footer (next to the rating) and the detail modal.
+   44x44 touch area around a 20px icon; the filled state is a solid warm
+   circle so it reads stronger than the neutral outline, in every theme. */
+.heart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+/* 44px touch target around the 36px button, without growing the row */
+.heart::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+}
+.heart:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-3); }
+.heart:active { transform: scale(0.94); }
+.heart:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.heart[aria-pressed='true'] {
+  color: hsl(0 70% 98%);
+  border-color: hsl(350 72% 46%);
+  background: hsl(350 72% 46%);
+}
+.heart[aria-pressed='true'] svg { fill: currentColor; }
+.heart[aria-pressed='true'] svg { animation: heart-pop 0.15s ease; }
+@keyframes heart-pop {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart[aria-pressed='true'] svg { animation: none; }
+}
+.modal-heart { margin-left: 0; }
+
+/* Environment colour dots: legend, chips and card badges share one palette */
+.env-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+.env-dot.env-canyon { background: #e07a3f; }
+.env-dot.env-stadium { background: #4f8ef7; }
+.env-dot.env-lagoon { background: #2ec4a6; }
+.env-dot.env-valley { background: #a78bfa; }
+
+/* Search matches inside card titles and mapper names */
+.hit {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 -1px 0 var(--accent-line);
+  color: inherit;
+}
+
+/* Off-screen cards skip layout and paint; the remembered size keeps the
+   scrollbar stable once a card has been rendered. */
+.card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+/* Detail transition: only the media morphs, the rest of the modal fades */
+::view-transition-group(map-media) { animation-duration: 0.3s; }
+::view-transition-old(map-media) { animation-duration: 0.18s; }
+::view-transition-new(map-media) { animation-duration: 0.3s; }
+
+/* Command palette (Ctrl/Cmd+K) */
+.cmdk {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  justify-content: center;
+  padding: min(12vh, 96px) 16px 16px;
+}
+.cmdk[hidden] { display: none; }
+.cmdk-backdrop {
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--bg-h) 45% 6% / 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.cmdk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(70vh, 520px);
+  overflow: hidden;
+  background: var(--bg-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 30px 80px -30px var(--shadow-strong);
+}
+.cmdk-input {
+  height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+.cmdk-input:focus { outline: none; }
+.cmdk-input::placeholder { color: var(--text-dim); }
+.cmdk-list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.cmdk-item[aria-selected='true'] { background: var(--accent-soft); color: var(--accent-high); }
+.cmdk-action .cmdk-label { font-weight: 600; }
+.cmdk-meta {
+  margin-left: auto;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmdk-item[aria-selected='true'] .cmdk-meta { color: inherit; opacity: 0.8; }
+.cmdk-empty { padding: 14px 12px; color: var(--text-dim); font-size: 0.85rem; }
+.cmdk-hint {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 0.72rem;
+}
+.cmdk-hint kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-2);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+.cmdk-hint span { margin: 0 4px; opacity: 0.6; }
+
+/* Ambient hero glow: two blurred blobs drifting on the compositor. Created
+   after the first paint, paused off-screen or in a hidden tab. */
+.hero-aurora {
+  position: absolute;
+  inset: -40px 0 auto;
+  height: 280px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.hero-aurora i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(50px);
+  opacity: 0.4;
+}
+.hero-aurora i:nth-child(1) {
+  width: 420px;
+  height: 240px;
+  left: 8%;
+  top: -60px;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  animation: aurora-a 26s ease-in-out infinite alternate;
+}
+.hero-aurora i:nth-child(2) {
+  width: 360px;
+  height: 220px;
+  right: 6%;
+  top: -30px;
+  background: radial-gradient(closest-side, var(--accent-soft), transparent);
+  animation: aurora-b 34s ease-in-out infinite alternate;
+}
+.hero-aurora.is-paused i { animation-play-state: paused; }
+@keyframes aurora-a {
+  from { transform: translate3d(-4%, 0, 0) scale(1); opacity: 0.3; }
+  to   { transform: translate3d(6%, 10px, 0) scale(1.15); opacity: 0.55; }
+}
+@keyframes aurora-b {
+  from { transform: translate3d(5%, 6px, 0) scale(1.1); opacity: 0.26; }
+  to   { transform: translate3d(-6%, -8px, 0) scale(1); opacity: 0.5; }
 }

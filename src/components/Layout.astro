@@ -11,6 +11,7 @@ interface Props {
   jsonLd?: object;
   section?: 'maps' | 'docs';
   lastUpdated?: string;
+  preloadImage?: string;
 }
 
 const {
@@ -20,6 +21,7 @@ const {
   jsonLd,
   section = 'maps',
   lastUpdated,
+  preloadImage,
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -53,6 +55,7 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="sitemap" href={`${base}/sitemap-index.xml`} />
+    <link rel="alternate" type="application/json" href={`${base}/maps.json`} title="Map catalog (JSON)" />
     <link rel="alternate" hreflang="en" href={canonicalURL.href} />
 
     <!-- Open Graph -->
@@ -77,6 +80,7 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
 
     <link rel="preload" href={`${base}/fonts/plus-jakarta-sans-latin-400-normal-Dhut76fR.woff2`} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={`${base}/fonts/plus-jakarta-sans-latin-700-normal-CfpNZvy6.woff2`} as="font" type="font/woff2" crossorigin />
+    {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />}
     <link rel="stylesheet" href={`${base}/fonts.css`} />
 
     <!-- Runs before paint: no flash of the wrong theme. Shared with the docs. -->

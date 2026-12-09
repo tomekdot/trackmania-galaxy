@@ -104,7 +104,7 @@ const datasetLd = {
 };
 ---
 
-<Layout title={title} description={description} section="maps" lastUpdated={updatedLabel} jsonLd={datasetLd}>
+<Layout title={title} description={description} section="maps" lastUpdated={updatedLabel} jsonLd={datasetLd} preloadImage={firstBatch[0].thumb}>
   <section class="hero" aria-labelledby="hero-title">
     <h1 class="hero-logo-wrap" id="hero-title">
       <img class="hero-logo" src={logo.src} alt="Trackmania Galaxy" width="448" height="191" />
@@ -112,20 +112,51 @@ const datasetLd = {
     <p class="tagline">Pursuit and Goal Hunt — every map from the official Feedback episode.</p>
 
     <div class="hero-stats">
-      <dl class="stat-tiles">
+      <dl class="stat-tiles" id="stat-tiles">
         <div class="stat-tile">
           <dt>Maps</dt>
-          <dd>{totals.maps}</dd>
+          <dd><span class="stat-num" id="stat-maps">{totals.maps}</span><span class="stat-of">/{totals.maps}</span></dd>
         </div>
         <div class="stat-tile">
           <dt>Pursuit</dt>
-          <dd>{totals.pursuit}</dd>
+          <dd><span class="stat-num" id="stat-pursuit">{totals.pursuit}</span><span class="stat-of">/{totals.pursuit}</span></dd>
         </div>
         <div class="stat-tile">
           <dt>Goal Hunt</dt>
-          <dd>{totals.goalHunt}</dd>
+          <dd><span class="stat-num" id="stat-goalhunt">{totals.goalHunt}</span><span class="stat-of">/{totals.goalHunt}</span></dd>
         </div>
       </dl>
+      <div class="env-summary" id="env-summary">
+        <div class="env-bar" id="env-bar" role="group" aria-label="Maps per environment in the current result">
+          {envValues.map((e) => {
+            const n = countOf('environment', e);
+            return (
+              <button
+                class={`env-seg env-${e.toLowerCase()}`}
+                type="button"
+                data-env={e}
+                style={`flex-grow:${n}`}
+                hidden={n === 0}
+                aria-pressed="false"
+                aria-label={`${e}: ${n} maps`}
+                title={`${e}: ${n} maps`}
+              />
+            );
+          })}
+        </div>
+        <div class="env-legend" id="env-legend">
+          {envValues.map((e) => {
+            const n = countOf('environment', e);
+            return (
+              <button class="env-legend-item" type="button" data-env={e} aria-pressed="false" title={`Filter by ${e}`}>
+                <span class={`env-dot env-${e.toLowerCase()}`} aria-hidden="true"></span>
+                <span class="env-legend-name">{e}</span>
+                <span class="env-legend-count">{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
       {updatedLabel && (
         <p class="hero-updated">
           Updated <time datetime={updatedIso}>{updatedLabel}</time>
@@ -134,8 +165,7 @@ const datasetLd = {
     </div>
 
     <div class="hero-actions">
-      <a class="btn primary" href="#browse" id="browse-cta">Browse maps</a>
-      <a class="btn" href={`${base}/docs/`}>Docs</a>
+      <button class="btn" type="button" id="surprise">Surprise me</button>
     </div>
   </section>
 
@@ -177,6 +207,18 @@ const datasetLd = {
         <p class="result-count" id="count" role="status" aria-live="polite">{totals.maps} maps</p>
       </div>
 
+      <div class="active-filters" id="active-filters" hidden>
+        <span class="af-label">Active filters</span>
+        <div class="af-chips" id="af-chips"></div>
+        <button class="chip clear-all" type="button" id="clear-all">Clear all</button>
+      </div>
+
+      <div class="saved-tools" id="saved-tools" hidden>
+        <span class="chip-count" id="saved-tools-count"></span>
+        <button class="chip clear-all" type="button" id="clear-saved">Clear saved</button>
+        <button class="chip" type="button" id="undo-saved" hidden>Undo</button>
+      </div>
+
       <!-- Populated by the script: a copy of the chip rows below, for scrolling deep -->
       <div class="filters-pop" id="filters-pop" tabindex="-1" hidden>
         <div class="pop-actions">
@@ -192,6 +234,7 @@ const datasetLd = {
           <div class="chips" role="group" aria-labelledby="env-label">
             {envValues.map((e) => (
               <button class="chip" type="button" data-facet="env" data-value={e} aria-pressed="false">
+                <span class={`env-dot env-${e.toLowerCase()}`} aria-hidden="true"></span>
                 <span class="chip-label">{e}</span>
                 <span class="chip-count">{countOf('environment', e)}</span>
               </button>
@@ -211,6 +254,16 @@ const datasetLd = {
           </div>
         </div>
 
+        <div class="facet facet-saved" id="facet-saved" hidden>
+          <span class="sr-only" id="saved-label">Saved</span>
+          <div class="chips" role="group" aria-labelledby="saved-label">
+            <button class="chip" type="button" data-saved-filter aria-pressed="false" title="Saved maps are stored in this browser only">
+              <span class="chip-label">♥ Saved</span>
+              <span class="chip-count" data-saved-count>0</span>
+            </button>
+          </div>
+        </div>
+
         <label class="sort">
           <span class="facet-label">Sort</span>
           <select id="sort">
@@ -220,12 +273,6 @@ const datasetLd = {
             <option value="rating">Highest rated</option>
           </select>
         </label>
-      </div>
-
-      <div class="active-filters" id="active-filters" hidden>
-        <span class="af-label">Active filters</span>
-        <div class="af-chips" id="af-chips"></div>
-        <button class="chip clear-all" type="button" id="clear-all">Clear all</button>
       </div>
     </div>
   </section>
@@ -260,8 +307,32 @@ const datasetLd = {
           )}
           <div class="card-badges">
             {m.mode && <span class="badge">{m.modeLabel}</span>}
-            {m.environment && <span class="badge">{m.environment}</span>}
-            {m.stars_avg != null && <span class="badge rating">★ {m.stars_avg.toFixed(1)}</span>}
+            {m.environment && (
+              <span class="badge">
+                <span class={`env-dot env-${m.environment.toLowerCase()}`} aria-hidden="true"></span>
+                {m.environment}
+              </span>
+            )}
+            {m.stars_avg != null && (
+              <span
+                class="badge rating"
+                role="img"
+                title={`Feedback episode rating: ${m.stars_avg.toFixed(1)} of 5 from ${m.stars_total || 0} votes`}
+                aria-label={`Feedback episode rating: ${m.stars_avg.toFixed(1)} out of 5 from ${m.stars_total || 0} votes`}
+              >★ {m.stars_avg.toFixed(1)}</span>
+            )}
+            <button
+              class="heart"
+              type="button"
+              data-saved={m.slug}
+              aria-pressed="false"
+              aria-label={`Save map: ${m.name}`}
+              title="Save to this browser"
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20.2 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13Z" />
+              </svg>
+            </button>
           </div>
         </div>
       </article>
@@ -294,6 +365,11 @@ const datasetLd = {
         <div class="badges" id="modal-badges"></div>
         <dl class="modal-facts" id="modal-facts"></dl>
         <div class="modal-actions">
+          <button class="heart modal-heart" type="button" id="modal-heart" aria-pressed="false" aria-label="Save this map to this device">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20.2 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13Z" />
+            </svg>
+          </button>
           <button class="btn modal-pager" type="button" id="modal-prev" aria-label="Previous map">←</button>
           <button class="btn modal-pager" type="button" id="modal-next" aria-label="Next map">→</button>
           <a class="btn primary" id="modal-page" href="#">Open full page</a>
@@ -301,6 +377,9 @@ const datasetLd = {
       </div>
     </div>
   </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <p class="sr-only" id="saved-live" role="status" aria-live="polite"></p>
 
   <script type="application/json" id="map-data" set:html={json} />
 
@@ -324,11 +403,24 @@ const datasetLd = {
       var filtersCount = document.getElementById('filters-count');
       var clearAllPop = document.getElementById('clear-all-pop');
       var inlineFacets = document.getElementById('facets-inline');
+      var statMaps = document.getElementById('stat-maps');
+      var statPursuit = document.getElementById('stat-pursuit');
+      var statGoalHunt = document.getElementById('stat-goalhunt');
+      var statTiles = document.getElementById('stat-tiles');
+      var envBar = document.getElementById('env-bar');
+      var envSegs = envBar ? Array.prototype.slice.call(envBar.querySelectorAll('.env-seg')) : [];
+      var surpriseBtn = document.getElementById('surprise');
+      var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
       /* The popover is a copy of the inline chip rows: one state, two views.
          Cloned ids get a -pop suffix so the document keeps unique ids. */
       var renamed = {};
       var facetClone = inlineFacets.cloneNode(true);
+      /* querySelectorAll does not include the root, so rename the clone's own id */
+      if (facetClone.id) {
+        renamed[facetClone.id] = facetClone.id + '-pop';
+        facetClone.id = facetClone.id + '-pop';
+      }
       Array.prototype.forEach.call(facetClone.querySelectorAll('[id]'), function (n) {
         renamed[n.id] = n.id + '-pop';
         n.id = n.id + '-pop';
@@ -350,11 +442,103 @@ const datasetLd = {
         if (m.mode) KNOWN_MODE[m.mode] = 1;
       });
 
-      var state = { q: '', env: new Set(), mode: new Set(), sort: 'newest' };
+      var state = { q: '', env: new Set(), mode: new Set(), sort: 'newest', saved: false };
       var view = DATA;
       var shown = 0;
       var currentSlug = null;
       var lastFocus = null;
+
+      var savedFacets = Array.prototype.slice.call(document.querySelectorAll('.facet-saved'));
+      var savedChips = Array.prototype.slice.call(document.querySelectorAll('[data-saved-filter]'));
+      var savedCounts = Array.prototype.slice.call(document.querySelectorAll('[data-saved-count]'));
+      var modalHeart = document.getElementById('modal-heart');
+      var savedTools = document.getElementById('saved-tools');
+      var savedToolsCount = document.getElementById('saved-tools-count');
+      var clearSavedBtn = document.getElementById('clear-saved');
+      var undoSavedBtn = document.getElementById('undo-saved');
+      var savedLive = document.getElementById('saved-live');
+      var toast = document.getElementById('toast');
+      var toastTimer;
+      var undoSnapshot = null;
+      var undoTimer = null;
+      var envLegend = document.getElementById('env-legend');
+      var legendItems = envLegend ? Array.prototype.slice.call(envLegend.querySelectorAll('[data-env]')) : [];
+
+      /* ── Saved maps: this browser only, no account, no network ─────── */
+      var SAVED_KEY = 'galaxy-saved';
+      var NOTE_KEY = 'galaxy-saved-note';
+      var saved = new Set();
+      try {
+        var stored = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+        if (Array.isArray(stored)) stored.forEach(function (s) { if (typeof s === 'string') saved.add(s); });
+      } catch (e) { /* private mode or corrupt value: start empty */ }
+
+      function persistSaved() {
+        try { localStorage.setItem(SAVED_KEY, JSON.stringify(Array.from(saved))); } catch (e) { /* ignore */ }
+      }
+
+      function announce(text) {
+        if (savedLive) savedLive.textContent = text;
+      }
+
+      function showToast(text) {
+        if (!toast) return;
+        toast.textContent = text;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.hidden = true; }, 4200);
+      }
+
+      function heartLabel(slug) {
+        var m = findMap(slug);
+        var name = m ? m.name : slug;
+        return saved.has(slug) ? 'Remove from saved: ' + name : 'Save map: ' + name;
+      }
+
+      function paintSaved() {
+        var all = document.querySelectorAll('[data-saved]');
+        for (var i = 0; i < all.length; i++) {
+          var slug = all[i].getAttribute('data-saved');
+          var on = saved.has(slug);
+          all[i].setAttribute('aria-pressed', String(on));
+          all[i].setAttribute('aria-label', heartLabel(slug));
+          all[i].title = on ? 'Saved in this browser' : 'Save to this browser';
+        }
+        savedChips.forEach(function (chip) {
+          chip.setAttribute('aria-pressed', String(state.saved));
+          chip.disabled = saved.size === 0;
+        });
+        savedFacets.forEach(function (f) { f.hidden = saved.size === 0; });
+        savedCounts.forEach(function (n) { n.textContent = String(saved.size); });
+        if (savedTools) {
+          savedTools.hidden = !state.saved || (saved.size === 0 && !undoSnapshot);
+          clearSavedBtn.hidden = saved.size === 0;
+          undoSavedBtn.hidden = !undoSnapshot;
+          if (savedToolsCount) savedToolsCount.textContent = saved.size + (saved.size === 1 ? ' saved map' : ' saved maps');
+        }
+        if (currentSlug) {
+          var onCur = saved.has(currentSlug);
+          modalHeart.setAttribute('aria-pressed', String(onCur));
+          modalHeart.setAttribute('aria-label', heartLabel(currentSlug));
+        }
+      }
+
+      function toggleSaved(slug) {
+        var adding = !saved.has(slug);
+        if (adding) saved.add(slug); else saved.delete(slug);
+        persistSaved();
+        paintSaved();
+        if (state.saved) render(true);
+        announce((adding ? 'Saved. ' : 'Removed. ') + saved.size + (saved.size === 1 ? ' saved map' : ' saved maps'));
+        if (adding) {
+          var seen = false;
+          try { seen = localStorage.getItem(NOTE_KEY) === '1'; } catch (e) { /* ignore */ }
+          if (!seen) {
+            showToast('Saved maps are kept only in this browser');
+            try { localStorage.setItem(NOTE_KEY, '1'); } catch (e) { /* ignore */ }
+          }
+        }
+      }
 
       /* ── URL state ─────────────────────────────────────────────────── */
       function readURL() {
@@ -399,6 +583,7 @@ const datasetLd = {
         }
         if (!o.skipEnv && state.env.size && !state.env.has(m.environment)) return false;
         if (!o.skipMode && state.mode.size && !state.mode.has(m.mode)) return false;
+        if (state.saved && !saved.has(m.slug)) return false;
         return true;
       }
 
@@ -429,6 +614,24 @@ const datasetLd = {
         return n;
       }
 
+      var HEART_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13Z"/></svg>';
+
+      /* Wraps every occurrence of the search needle in <mark class="hit"> */
+      function fillHit(node, text, needle) {
+        if (!needle) { node.textContent = text; return; }
+        var lower = text.toLowerCase();
+        var pos = 0;
+        var i = lower.indexOf(needle);
+        if (i === -1) { node.textContent = text; return; }
+        while (i !== -1) {
+          if (i > pos) node.appendChild(document.createTextNode(text.slice(pos, i)));
+          node.appendChild(el('mark', 'hit', text.slice(i, i + needle.length)));
+          pos = i + needle.length;
+          i = lower.indexOf(needle, pos);
+        }
+        if (pos < text.length) node.appendChild(document.createTextNode(text.slice(pos)));
+      }
+
       function cardEl(m, index) {
         var card = el('article', 'card');
         card.dataset.slug = m.slug;
@@ -452,31 +655,51 @@ const datasetLd = {
         var body = el('div', 'card-body');
         var title = el('h2', 'card-title');
         title.title = m.name;
-        var link = el('a', 'card-link', m.displayName);
+        var link = el('a', 'card-link');
         link.href = base + '/maps/' + m.slug + '/';
         link.title = m.name;
+        fillHit(link, m.displayName, state.q.toLowerCase());
         title.appendChild(link);
         body.appendChild(title);
 
         if (m.mapper) {
           var by = el('p', 'card-by', 'by ');
-          var btn = el('button', 'mapper-btn', m.mapper);
+          var btn = el('button', 'mapper-btn');
           btn.type = 'button';
           btn.dataset.mapper = m.mapper;
           btn.setAttribute('aria-label', 'Show maps by ' + m.mapper);
+          fillHit(btn, m.mapper, state.q.toLowerCase());
           by.appendChild(btn);
           body.appendChild(by);
         } else {
           body.appendChild(el('p', 'card-by', 'mapper unknown'));
         }
 
-        if (m.mode || m.environment || m.stars != null) {
-          var badges = el('div', 'card-badges');
-          if (m.mode) badges.appendChild(el('span', 'badge', m.modeLabel));
-          if (m.environment) badges.appendChild(el('span', 'badge', m.environment));
-          if (m.stars != null) badges.appendChild(el('span', 'badge rating', '★ ' + m.stars.toFixed(1)));
-          body.appendChild(badges);
+        var badges = el('div', 'card-badges');
+        if (m.mode) badges.appendChild(el('span', 'badge', m.modeLabel));
+        if (m.environment) {
+          var envBadge = el('span', 'badge');
+          var envDot = el('span', 'env-dot env-' + m.environment.toLowerCase());
+          envDot.setAttribute('aria-hidden', 'true');
+          envBadge.appendChild(envDot);
+          envBadge.appendChild(document.createTextNode(m.environment));
+          badges.appendChild(envBadge);
         }
+        if (m.stars != null) {
+          var rating = el('span', 'badge rating', '★ ' + m.stars.toFixed(1));
+          var ratingLabel = 'Feedback episode rating: ' + m.stars.toFixed(1) + ' out of 5 from ' + (m.votes || 0) + ' votes';
+          rating.setAttribute('role', 'img');
+          rating.title = ratingLabel;
+          rating.setAttribute('aria-label', ratingLabel);
+          badges.appendChild(rating);
+        }
+
+        var heart = el('button', 'heart');
+        heart.type = 'button';
+        heart.dataset.saved = m.slug;
+        heart.innerHTML = HEART_SVG;
+        badges.appendChild(heart);
+        body.appendChild(badges);
 
         card.appendChild(thumb);
         card.appendChild(body);
@@ -492,6 +715,24 @@ const datasetLd = {
         shown += slice.length;
       }
 
+      function bump(node, value) {
+        if (!node) return;
+        var from = Number(node.textContent) || 0;
+        if (from === value) return;
+        if (reduceMotion || !window.requestAnimationFrame) { node.textContent = String(value); return; }
+        if (node._raf) cancelAnimationFrame(node._raf);
+        node.classList.add('bump');
+        var start = performance.now();
+        var tick = function (now) {
+          var t = Math.min(1, (now - start) / 200);
+          var eased = 1 - Math.pow(1 - t, 3);
+          node.textContent = String(Math.round(from + (value - from) * eased));
+          if (t < 1) { node._raf = requestAnimationFrame(tick); }
+          else { node.textContent = String(value); node.classList.remove('bump'); node._raf = 0; }
+        };
+        node._raf = requestAnimationFrame(tick);
+      }
+
       function paintChrome() {
         chips.forEach(function (chip) {
           var facet = chip.getAttribute('data-facet');
@@ -504,20 +745,55 @@ const datasetLd = {
           }).length;
           var label = chip.querySelector('.chip-count');
           if (label) label.textContent = String(n);
+          chip.disabled = n === 0 && !set.has(chip.getAttribute('data-value'));
         });
 
         var total = view.length;
-        countEl.textContent = total === DATA.length ? total + ' maps' : total + ' of ' + DATA.length + ' maps';
+        countEl.textContent = total === DATA.length ? total + ' maps' : 'Showing ' + total + ' of ' + DATA.length + ' maps';
         counter.textContent = 'Showing ' + Math.min(shown, total) + ' of ' + total;
         moreBtn.hidden = shown >= total;
         emptyBox.hidden = total !== 0;
         grid.hidden = total === 0;
+
+        // Reactive stats + the environment share of the current result
+        var pursuitN = 0;
+        var goalHuntN = 0;
+        var envCounts = {};
+        for (var i = 0; i < view.length; i++) {
+          var vm = view[i];
+          if (vm.mode === 'Pursuit') pursuitN++;
+          else if (vm.mode === 'Goal Hunt') goalHuntN++;
+          if (vm.environment) envCounts[vm.environment] = (envCounts[vm.environment] || 0) + 1;
+        }
+        bump(statMaps, view.length);
+        bump(statPursuit, pursuitN);
+        bump(statGoalHunt, goalHuntN);
+        statTiles.classList.toggle('is-filtered', view.length !== DATA.length);
+        envSegs.forEach(function (seg) {
+          var n = envCounts[seg.dataset.env] || 0;
+          seg.hidden = n === 0 && !state.env.has(seg.dataset.env);
+          seg.style.flexGrow = String(n);
+          seg.title = seg.dataset.env + ': ' + n + ' maps';
+          seg.setAttribute('aria-label', seg.dataset.env + ': ' + n + ' maps');
+          seg.setAttribute('aria-pressed', String(state.env.has(seg.dataset.env)));
+        });
+        legendItems.forEach(function (item) {
+          var n = envCounts[item.dataset.env] || 0;
+          var on = state.env.has(item.dataset.env);
+          item.hidden = n === 0 && !on;
+          item.setAttribute('aria-pressed', String(on));
+          item.setAttribute('aria-label', item.dataset.env + ': ' + n + ' maps' + (on ? ', filter active' : ', filter'));
+          item.title = (on ? 'Remove ' : 'Add ') + item.dataset.env + ' filter';
+          var c = item.querySelector('.env-legend-count');
+          if (c) c.textContent = String(n);
+        });
 
         // Removable active-filter chips
         var active = [];
         if (state.q) active.push({ kind: 'q', value: state.q, label: '“' + state.q + '”' });
         state.env.forEach(function (v) { active.push({ kind: 'env', value: v, label: v }); });
         state.mode.forEach(function (v) { active.push({ kind: 'mode', value: v, label: v }); });
+        if (state.saved) active.push({ kind: 'saved', value: 'saved', label: 'Saved maps' });
 
         afChips.textContent = '';
         active.forEach(function (item) {
@@ -537,6 +813,7 @@ const datasetLd = {
         filtersCount.textContent = String(active.length);
         filtersBtn.setAttribute('aria-label', active.length ? 'Filters, ' + active.length + ' active' : 'Filters');
         clearAllPop.hidden = active.length === 0;
+        paintSaved();
       }
 
       function render(reset) {
@@ -560,6 +837,7 @@ const datasetLd = {
         state.q = '';
         state.env = new Set();
         state.mode = new Set();
+        state.saved = false;
         syncControls();
         render(true);
         writeURL('push');
@@ -627,6 +905,57 @@ const datasetLd = {
         });
       }
 
+      /* ── Removable active-filter chips ────────────────────────────── */
+      afChips.addEventListener('click', function (e) {
+        var chip = e.target.closest ? e.target.closest('.chip.removable') : null;
+        if (!chip) return;
+        var kind = chip.dataset.kind;
+        var value = chip.dataset.value;
+        if (kind === 'q') {
+          state.q = '';
+          q.value = '';
+          qClear.hidden = true;
+        } else if (kind === 'env') {
+          state.env.delete(value);
+        } else if (kind === 'mode') {
+          state.mode.delete(value);
+        } else if (kind === 'saved') {
+          state.saved = false;
+        }
+        syncControls();
+        render(true);
+        writeURL('push');
+      });
+
+      /* ── Environment bar and legend both toggle the filter ────────── */
+      var envSummary = document.getElementById('env-summary');
+      if (envSummary) {
+        envSummary.addEventListener('click', function (e) {
+          var target = e.target.closest ? e.target.closest('[data-env]') : null;
+          if (!target) return;
+          var value = target.dataset.env;
+          if (state.env.has(value)) state.env.delete(value); else state.env.add(value);
+          render(true);
+          writeURL('push');
+        });
+      }
+
+      /* ── Surprise me: a random map from the current result ───────── */
+      var surpriseSeen = {};
+      if (surpriseBtn) {
+        surpriseBtn.addEventListener('click', function () {
+          if (!view.length) return;
+          var pool = view.filter(function (m) { return !surpriseSeen[m.slug]; });
+          if (!pool.length) {
+            surpriseSeen = {};
+            pool = view;
+          }
+          var pick = pool[Math.floor(Math.random() * pool.length)];
+          surpriseSeen[pick.slug] = 1;
+          openModal(pick.slug);
+        });
+      }
+
       /* ── Filters popover ───────────────────────────────────────────── */
       function openPop() {
         filtersPop.hidden = false;
@@ -662,14 +991,56 @@ const datasetLd = {
         paintChrome();
       });
 
-      afChips.addEventListener('click', function (e) {
-        var chip = e.target.closest('.chip');
-        if (!chip) return;
-        if (chip.dataset.kind === 'q') { q.value = ''; qClear.hidden = true; state.q = ''; }
-        else if (chip.dataset.kind === 'env') state.env.delete(chip.dataset.value);
-        else state.mode.delete(chip.dataset.value);
-        render(true);
-        writeURL('push');
+      /* ── Saved maps: hearts on cards, chip in the filter row ──────── */
+      savedChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          state.saved = !state.saved;
+          undoSnapshot = null;
+          undoSavedBtn.hidden = true;
+          render(true);
+        });
+      });
+
+      function clearSaved() {
+        if (!saved.size) return;
+        undoSnapshot = new Set(saved);
+        saved.clear();
+        persistSaved();
+        paintSaved();
+        if (state.saved) render(true);
+        announce('Cleared saved maps. Undo is available for 5 seconds.');
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(function () {
+          undoSnapshot = null;
+          paintSaved();
+        }, 5000);
+      }
+
+      function undoSaved() {
+        if (!undoSnapshot) return;
+        saved = undoSnapshot;
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        persistSaved();
+        paintSaved();
+        if (state.saved) render(true);
+        announce('Saved maps restored. ' + saved.size + ' saved maps.');
+      }
+
+      clearSavedBtn.addEventListener('click', clearSaved);
+      undoSavedBtn.addEventListener('click', undoSaved);
+
+      grid.addEventListener('click', function (e) {
+        var heart = e.target.closest ? e.target.closest('.heart') : null;
+        if (heart) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleSaved(heart.getAttribute('data-saved'));
+        }
+      });
+
+      if (modalHeart) modalHeart.addEventListener('click', function () {
+        if (currentSlug) toggleSaved(currentSlug);
       });
 
       document.getElementById('clear-all').addEventListener('click', resetFilters);
@@ -691,17 +1062,6 @@ const datasetLd = {
         e.preventDefault();
         q.focus();
       });
-
-      /* ── "Browse maps" scrolls to the toolbar ─────────────────────── */
-      var browseCta = document.getElementById('browse-cta');
-      if (browseCta) {
-        browseCta.addEventListener('click', function (e) {
-          e.preventDefault();
-          var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          document.getElementById('browse').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-          q.focus({ preventScroll: true });
-        });
-      }
 
       /* ── Modal ─────────────────────────────────────────────────────── */
       var modalImg = document.getElementById('modal-img');
@@ -778,7 +1138,7 @@ const datasetLd = {
           wrap.appendChild(copy);
           fact('Map UID', wrap);
         }
-        if (m.stars != null) fact('Community rating', document.createTextNode(m.stars.toFixed(1) + '/5 (' + (m.votes || 0) + ' votes)'));
+        if (m.stars != null) fact('Feedback episode rating', document.createTextNode(m.stars.toFixed(1) + ' of 5 from ' + (m.votes || 0) + ' votes'));
         if (m.uploaded) fact('Uploaded', document.createTextNode(m.uploaded));
 
         modalPage.href = base + '/maps/' + m.slug + '/';
@@ -790,6 +1150,7 @@ const datasetLd = {
         currentSlug = m.slug;
         modal.hidden = false;
         document.body.classList.add('modal-open');
+        paintSaved();
         modalClose.focus();
       }
 
@@ -802,19 +1163,49 @@ const datasetLd = {
         lastFocus = null;
       }
 
+      /* ── Detail transition: the thumbnail morphs into the large image ──
+         Progressive enhancement only: without View Transitions (or with
+         reduced motion) the modal simply appears and disappears. */
+      var MEDIA_NAME = 'map-media';
+
+      function cardImage(slug) {
+        var card = slug ? grid.querySelector('.card[data-slug="' + slug + '"]') : null;
+        return card ? card.querySelector('img') : null;
+      }
+
+      function morphFrom(slug, run) {
+        var source = cardImage(slug);
+        if (!document.startViewTransition || reduceMotion || !source) { run(); return; }
+        source.style.viewTransitionName = MEDIA_NAME;
+        modalImg.style.viewTransitionName = MEDIA_NAME;
+        var done = function () {
+          source.style.viewTransitionName = '';
+          modalImg.style.viewTransitionName = '';
+        };
+        var t = document.startViewTransition(run);
+        if (t.finished && t.finished.then) t.finished.then(done, done);
+        else setTimeout(done, 500);
+      }
+
       function openModal(slug) {
         var m = findMap(slug);
         if (!m) return;
-        showModal(m);
-        history.pushState({ modal: slug }, '', '#' + slug);
+        morphFrom(slug, function () {
+          showModal(m);
+          history.pushState({ modal: slug }, '', '#' + slug);
+        });
       }
 
       function closeModal() {
         if (history.state && history.state.modal) {
+          /* popstate closes it, so Back and Esc share one path */
           history.back();
         } else {
-          hideModal();
-          history.replaceState(history.state, '', queryString());
+          var slug = currentSlug;
+          morphFrom(slug, function () {
+            hideModal();
+            history.replaceState(history.state, '', queryString());
+          });
         }
       }
 
@@ -844,7 +1235,8 @@ const datasetLd = {
         if (m) {
           if (currentSlug !== slug) showModal(m);
         } else if (currentSlug) {
-          hideModal();
+          var closing = currentSlug;
+          morphFrom(closing, hideModal);
         }
       }
 
@@ -908,9 +1300,191 @@ const datasetLd = {
         syncModalFromHash();
       });
 
+      /* ── Command palette (Ctrl/Cmd+K), built on first use ──────────── */
+      var palette = null;
+      var paletteInput = null;
+      var paletteList = null;
+      var paletteRows = [];
+      var paletteSel = 0;
+      var paletteReturnFocus = null;
+
+      function paletteActions() {
+        return [
+          { label: 'Surprise me — random map', run: function () { if (surpriseBtn) surpriseBtn.click(); } },
+          { label: 'Clear all filters', run: function () { resetFilters(); } },
+          { label: 'Focus the search field', run: function () { q.focus(); } },
+          { label: 'Open the docs', href: base + '/docs/' },
+          { label: 'GitHub repository', href: 'https://github.com/tomekdot/trackmania-galaxy.github.io' },
+          { label: 'Back to the portfolio', href: 'https://tomekdot.github.io/' },
+          { label: 'Theme: auto (follow the clock)', run: function () { if (window.GalaxyTheme) window.GalaxyTheme.set('auto'); } },
+          { label: 'Theme: morning', run: function () { if (window.GalaxyTheme) window.GalaxyTheme.set('morning'); } },
+          { label: 'Theme: day', run: function () { if (window.GalaxyTheme) window.GalaxyTheme.set('day'); } },
+          { label: 'Theme: evening', run: function () { if (window.GalaxyTheme) window.GalaxyTheme.set('evening'); } },
+          { label: 'Theme: night', run: function () { if (window.GalaxyTheme) window.GalaxyTheme.set('night'); } }
+        ];
+      }
+
+      function buildPalette() {
+        var wrap = el('div', 'cmdk');
+        wrap.id = 'cmdk';
+        wrap.hidden = true;
+        wrap.innerHTML =
+          '<div class="cmdk-backdrop" data-cmdk-close="true"></div>' +
+          '<div class="cmdk-card" role="dialog" aria-modal="true" aria-label="Command palette">' +
+            '<input class="cmdk-input" id="cmdk-q" type="text" placeholder="Search maps or actions…" ' +
+              'role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" ' +
+              'autocomplete="off" spellcheck="false" aria-label="Search maps or actions">' +
+            '<ul class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></ul>' +
+            '<p class="cmdk-hint"><kbd>↑</kbd><kbd>↓</kbd> move <span>·</span> <kbd>Enter</kbd> open <span>·</span> <kbd>Esc</kbd> close</p>' +
+          '</div>';
+        document.body.appendChild(wrap);
+        paletteInput = wrap.querySelector('#cmdk-q');
+        paletteList = wrap.querySelector('#cmdk-list');
+
+        paletteInput.addEventListener('input', function () { paintPalette(paletteInput.value); });
+        paletteInput.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowDown') { e.preventDefault(); movePalette(1); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); movePalette(-1); }
+          else if (e.key === 'Enter') { e.preventDefault(); runPalette(paletteSel); }
+          else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
+        });
+        paletteList.addEventListener('click', function (e) {
+          var li = e.target.closest ? e.target.closest('li[data-i]') : null;
+          if (li) runPalette(Number(li.getAttribute('data-i')));
+        });
+        wrap.addEventListener('click', function (e) {
+          if (e.target.closest('[data-cmdk-close]')) closePalette();
+        });
+        return wrap;
+      }
+
+      function paintPalette(query) {
+        var needle = (query || '').trim().toLowerCase();
+        var actions = paletteActions();
+        var rows = [];
+
+        if (needle) {
+          actions.forEach(function (a) {
+            if (a.label.toLowerCase().indexOf(needle) !== -1) rows.push(a);
+          });
+        } else {
+          rows = actions.slice(0, 5);
+        }
+
+        var mapRows = [];
+        for (var i = 0; i < DATA.length && mapRows.length < 8; i++) {
+          var m = DATA[i];
+          if (!needle || (m.name + ' ' + m.mapper).toLowerCase().indexOf(needle) !== -1) mapRows.push(m);
+        }
+
+        paletteRows = rows.concat(mapRows.map(function (m) {
+          return { label: m.name, hint: m.mapper ? 'by ' + m.mapper : 'map', slug: m.slug, map: true };
+        }));
+
+        paletteList.textContent = '';
+        if (!paletteRows.length) {
+          var empty = el('li', 'cmdk-empty', 'Nothing matches “' + query + '”.');
+          empty.setAttribute('role', 'presentation');
+          paletteList.appendChild(empty);
+        }
+        paletteRows.forEach(function (row, index) {
+          var li = el('li', 'cmdk-item');
+          li.setAttribute('role', 'option');
+          li.setAttribute('data-i', String(index));
+          li.setAttribute('aria-selected', String(index === paletteSel));
+          if (!row.map) li.classList.add('cmdk-action');
+          var label = el('span', 'cmdk-label');
+          fillHit(label, row.label, needle);
+          li.appendChild(label);
+          if (row.hint) li.appendChild(el('span', 'cmdk-meta', row.hint));
+          paletteList.appendChild(li);
+        });
+        if (paletteSel >= paletteRows.length) paletteSel = 0;
+        syncPaletteSelection();
+      }
+
+      function syncPaletteSelection() {
+        var items = paletteList.querySelectorAll('.cmdk-item');
+        for (var i = 0; i < items.length; i++) {
+          items[i].setAttribute('aria-selected', String(i === paletteSel));
+        }
+        var active = items[paletteSel];
+        if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+      }
+
+      function movePalette(delta) {
+        if (!paletteRows.length) return;
+        paletteSel = (paletteSel + delta + paletteRows.length) % paletteRows.length;
+        syncPaletteSelection();
+      }
+
+      function runPalette(index) {
+        var row = paletteRows[index];
+        if (!row) return;
+        if (row.href) { window.location.href = row.href; return; }
+        closePalette();
+        if (row.run) { row.run(); return; }
+        if (row.slug) openModal(row.slug);
+      }
+
+      function openPalette() {
+        if (!palette) palette = buildPalette();
+        paletteReturnFocus = document.activeElement;
+        palette.hidden = false;
+        document.body.classList.add('modal-open');
+        paletteSel = 0;
+        paletteInput.value = '';
+        paintPalette('');
+        paletteInput.focus();
+      }
+
+      function closePalette() {
+        if (!palette || palette.hidden) return;
+        palette.hidden = true;
+        document.body.classList.remove('modal-open');
+        if (paletteReturnFocus && typeof paletteReturnFocus.focus === 'function') paletteReturnFocus.focus();
+        paletteReturnFocus = null;
+      }
+
+      document.addEventListener('keydown', function (e) {
+        var key = (e.key || '').toLowerCase();
+        if (!((e.metaKey || e.ctrlKey) && key === 'k')) return;
+        e.preventDefault();
+        if (palette && !palette.hidden) closePalette(); else openPalette();
+      });
+
+      /* ── Ambient hero: created after first paint, never part of the LCP ── */
+      function paintAurora() {
+        var hero = document.querySelector('.hero');
+        if (!hero || reduceMotion) return;
+        var conn = navigator.connection;
+        if (conn && conn.saveData) return;
+        if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) return;
+        if (navigator.deviceMemory && navigator.deviceMemory <= 4) return;
+        if (!document.createElement('div').style) return;
+
+        var wrap = el('div', 'hero-aurora');
+        wrap.setAttribute('aria-hidden', 'true');
+        wrap.innerHTML = '<i></i><i></i>';
+        hero.appendChild(wrap);
+
+        var offscreen = false;
+        function sync() {
+          wrap.classList.toggle('is-paused', offscreen || document.visibilityState === 'hidden');
+        }
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (entries) {
+            offscreen = !entries[0].isIntersecting;
+            sync();
+          }).observe(hero);
+        }
+        document.addEventListener('visibilitychange', sync);
+      }
+
       /* ── Boot ──────────────────────────────────────────────────────── */
       readURL();
       syncControls();
+      paintSaved();
 
       var clean = !state.q && !state.env.size && !state.mode.size && state.sort === 'newest';
       if (clean) {
@@ -922,6 +1496,14 @@ const datasetLd = {
         render(true);
       }
       syncModalFromHash();
+
+      /* Both extras wait for the idle frame: the first paint never sees them. */
+      var idle = function () {
+        if ('requestIdleCallback' in window) requestIdleCallback(paintAurora, { timeout: 2000 });
+        else setTimeout(paintAurora, 800);
+      };
+      if (document.readyState === 'complete') idle();
+      else window.addEventListener('load', idle, { once: true });
     }
 
     if ('requestIdleCallback' in window) requestIdleCallback(init, { timeout: 1500 });

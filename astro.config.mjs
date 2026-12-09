@@ -13,6 +13,7 @@ export default defineConfig({
   site: 'https://tomekdot.github.io',
   base: '/trackmania-galaxy',
   output: 'static',
+  devToolbar: { enabled: false },
   integrations: [
     starlight({
       title: 'Trackmania Galaxy',
