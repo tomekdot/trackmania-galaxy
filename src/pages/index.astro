@@ -1257,11 +1257,12 @@ const datasetLd = {
           filterByMapper(mapperBtn.dataset.mapper);
           return;
         }
-
+        if (e.target.closest('.heart')) return;
         var link = e.target.closest('.card-link');
-        if (!link) return;
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        e.preventDefault();
+        var modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+        /* Modifier clicks on the link keep the native new-tab behaviour */
+        if (modified) return;
+        if (link) e.preventDefault();
         openModal(card.dataset.slug);
       });
 
