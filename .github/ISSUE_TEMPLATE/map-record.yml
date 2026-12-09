@@ -1,5 +1,5 @@
-name: Map screenshot or record
-description: Add a screenshot or a record time to a map page (replays as links only)
+name: Submit record / screenshot
+description: Add a screenshot or a record time to a map page (replays and clips as links only)
 labels: [map-record]
 title: "[Map] <map name>"
 body:
@@ -7,23 +7,26 @@ body:
     attributes:
       value: |
         Thanks for contributing! This form is processed automatically: the entry is validated, tested and opened as a pull request, then a maintainer merges it.
-        Paste links (ManiaExchange, YouTube/Twitch clips, Discord, file hosts) **or attach files** — drag a `.replay.gbx` replay or a screenshot into any field below; GitHub hosts the attachment. Videos stay as links and play inline; do not upload video files.
+        Paste links (ManiaExchange, YouTube/Medal.tv/Twitch clips, Discord, file hosts) **or attach files** — drag a `.replay.gbx` replay or a screenshot into the fields below; GitHub hosts the attachment. Videos stay as links and play inline; do not upload video files.
+
   - type: input
     id: map-name
     attributes:
       label: Map name
       description: Exact in-game name, as shown on the map page on the site. If the map has no page yet, say so in Notes — we will create one.
-      placeholder: e.g. [Lati Goal Hunt] Lagoon City
+      placeholder: "e.g. [Lati Goal Hunt] Lagoon City"
     validations:
       required: true
+
   - type: input
     id: map-page
     attributes:
       label: Map page link (optional)
       description: Paste the map page URL from the site if the name is hard to match (spacing, special characters). The link alone is enough to identify the map.
-      placeholder: https://tomekdot.github.io/trackmania-galaxy/maps/lati-goal-hunt-lagoon-city/
+      placeholder: "https://tomekdot.github.io/trackmania-galaxy/maps/lati-goal-hunt-lagoon-city/"
     validations:
       required: false
+
   - type: dropdown
     id: kind
     attributes:
@@ -34,6 +37,7 @@ body:
         - Both
     validations:
       required: true
+
   - type: dropdown
     id: mode
     attributes:
@@ -46,6 +50,7 @@ body:
         - Pursuit SWAP
     validations:
       required: false
+
   - type: input
     id: player
     attributes:
@@ -54,14 +59,16 @@ body:
       placeholder: Nickname
     validations:
       required: false
+
   - type: input
     id: time
     attributes:
       label: Record time
       description: "Format m:ss.mmm — for example 0:42.123. Leave empty for screenshots."
-      placeholder: 0:42.123
+      placeholder: "0:42.123"
     validations:
       required: false
+
   - type: input
     id: date
     attributes:
@@ -70,6 +77,7 @@ body:
       placeholder: "2026-11-19"
     validations:
       required: false
+
   - type: textarea
     id: screenshot-links
     attributes:
@@ -79,22 +87,25 @@ body:
         https://... , start area from the thief spawn
     validations:
       required: false
+
   - type: textarea
     id: replay-links
     attributes:
       label: Replay link
       description: ManiaExchange replay page or a file-host link — or drag the .replay.gbx file into this field to attach it.
-      placeholder: https://tm.mania.exchange/replays/...
+      placeholder: "https://tm.mania.exchange/replays/..."
     validations:
       required: false
+
   - type: textarea
     id: clip-links
     attributes:
       label: Video / clip link
-      description: Link only — videos are embedded, never uploaded. YouTube, Twitch, Medal.tv, Streamable, Discord (cdn.discordapp.com / media.discordapp.net), Google Drive, Dropbox, MEGA or any direct .mp4/.webm URL. A clip is enough to verify a record.
-      placeholder: https://cdn.discordapp.com/attachments/.../run.mp4 or https://youtu.be/...
+      description: Link only — videos are embedded, never uploaded. YouTube, Twitch, Medal.tv, Streamable, Discord (cdn.discordapp.com / media.discordapp.net), Google Drive, Dropbox, MEGA or any direct .mp4/.webm/.mov URL. A clip is enough to verify a record.
+      placeholder: "https://cdn.discordapp.com/attachments/.../run.mp4 or https://youtu.be/..."
     validations:
       required: false
+
   - type: textarea
     id: notes
     attributes:
@@ -102,6 +113,7 @@ body:
       description: Vehicle used, shortcuts, zone usage, or anything else worth documenting.
     validations:
       required: false
+
   - type: checkboxes
     id: terms
     attributes:
