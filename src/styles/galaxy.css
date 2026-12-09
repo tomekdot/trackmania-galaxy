@@ -640,6 +640,21 @@ main {
 }
 .card:hover .thumb img { transform: scale(1.02); }
 
+/* Shown when both the local WebP and the remote thumbnail fail */
+.thumb-missing {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 16px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .card-body {
   display: flex;
   flex: 1 1 auto;
@@ -725,6 +740,12 @@ main {
   border-color: var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent-high);
+}
+.badge.rating {
+  border-color: hsl(38 95% 62% / 0.35);
+  background: hsl(38 95% 62% / 0.12);
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Load more, empty state ── */

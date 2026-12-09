@@ -274,13 +274,22 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
     </script>
     <script is:inline>
       // Fall back to the original remote thumbnail if a local WebP is missing.
+      // When every source fails, show a readable placeholder instead of a broken icon.
       // Error events don't bubble, so listen in the capture phase.
       document.addEventListener('error', function (e) {
         var t = e.target;
-        if (t && t.tagName === 'IMG' && t.dataset && t.dataset.fallback) {
+        if (!t || t.tagName !== 'IMG' || !t.dataset) return;
+        if (t.dataset.fallback) {
           t.src = t.dataset.fallback;
           t.removeAttribute('data-fallback');
+          return;
         }
+        var ph = document.createElement('span');
+        ph.className = 'thumb-missing';
+        ph.setAttribute('role', 'img');
+        ph.setAttribute('aria-label', (t.alt || 'Map') + ' (thumbnail unavailable)');
+        ph.textContent = (t.alt || 'Map').replace(/\s*[—–-]\s*map thumbnail$/i, '');
+        t.replaceWith(ph);
       }, true);
     </script>
   </body>

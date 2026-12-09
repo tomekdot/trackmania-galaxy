@@ -217,6 +217,7 @@ const datasetLd = {
             <option value="newest">Newest</option>
             <option value="name">Name</option>
             <option value="mapper">Mapper</option>
+            <option value="rating">Highest rated</option>
           </select>
         </label>
       </div>
@@ -260,6 +261,7 @@ const datasetLd = {
           <div class="card-badges">
             {m.mode && <span class="badge">{m.modeLabel}</span>}
             {m.environment && <span class="badge">{m.environment}</span>}
+            {m.stars_avg != null && <span class="badge rating">★ {m.stars_avg.toFixed(1)}</span>}
           </div>
         </div>
       </article>
@@ -361,7 +363,7 @@ const datasetLd = {
         state.env = new Set((p.get('env') || '').split(',').filter(function (v) { return v && KNOWN_ENV[v]; }));
         state.mode = new Set((p.get('mode') || '').split(',').filter(function (v) { return v && KNOWN_MODE[v]; }));
         var s = p.get('sort');
-        state.sort = s === 'name' || s === 'mapper' ? s : 'newest';
+        state.sort = s === 'name' || s === 'mapper' || s === 'rating' ? s : 'newest';
       }
 
       function queryString() {
@@ -409,6 +411,10 @@ const datasetLd = {
         } else if (state.sort === 'mapper') {
           out.sort(function (a, b) {
             return (a.mapper || '~').localeCompare(b.mapper || '~', 'en') || a.name.localeCompare(b.name, 'en');
+          });
+        } else if (state.sort === 'rating') {
+          out.sort(function (a, b) {
+            return (b.stars == null ? -1 : b.stars) - (a.stars == null ? -1 : a.stars) || a.name.localeCompare(b.name, 'en');
           });
         }
         /* newest: DATA is already ordered newest-first at build time */
@@ -464,10 +470,11 @@ const datasetLd = {
           body.appendChild(el('p', 'card-by', 'mapper unknown'));
         }
 
-        if (m.mode || m.environment) {
+        if (m.mode || m.environment || m.stars != null) {
           var badges = el('div', 'card-badges');
           if (m.mode) badges.appendChild(el('span', 'badge', m.modeLabel));
           if (m.environment) badges.appendChild(el('span', 'badge', m.environment));
+          if (m.stars != null) badges.appendChild(el('span', 'badge rating', '★ ' + m.stars.toFixed(1)));
           body.appendChild(badges);
         }
 
