@@ -204,6 +204,7 @@ starlight-theme-select { display: none; }
   line-height: 1.35;
 }
 .wiki-nav a:hover { color: var(--text); background: var(--bg-2); }
+.wiki-nav a[hidden] { display: none; }
 .wiki-nav a[aria-current='page'] {
   color: var(--text);
   background: var(--accent-soft);
