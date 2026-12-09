@@ -942,19 +942,18 @@ const datasetLd = {
 
       /* ── Surprise me: a random map from the current result ───────── */
       var surpriseSeen = {};
-      if (surpriseBtn) {
-        surpriseBtn.addEventListener('click', function () {
-          if (!view.length) return;
-          var pool = view.filter(function (m) { return !surpriseSeen[m.slug]; });
-          if (!pool.length) {
-            surpriseSeen = {};
-            pool = view;
-          }
-          var pick = pool[Math.floor(Math.random() * pool.length)];
-          surpriseSeen[pick.slug] = 1;
-          openModal(pick.slug);
-        });
+      function openSurprise() {
+        if (!view.length) return;
+        var pool = view.filter(function (m) { return !surpriseSeen[m.slug]; });
+        if (!pool.length) {
+          surpriseSeen = {};
+          pool = view;
+        }
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        surpriseSeen[pick.slug] = 1;
+        openModal(pick.slug);
       }
+      if (surpriseBtn) surpriseBtn.addEventListener('click', openSurprise);
 
       /* ── Filters popover ───────────────────────────────────────────── */
       function openPop() {
@@ -1178,13 +1177,21 @@ const datasetLd = {
         if (!document.startViewTransition || reduceMotion || !source) { run(); return; }
         source.style.viewTransitionName = MEDIA_NAME;
         modalImg.style.viewTransitionName = MEDIA_NAME;
+        var ran = false;
+        var once = function () { if (!ran) { ran = true; run(); } };
         var done = function () {
           source.style.viewTransitionName = '';
           modalImg.style.viewTransitionName = '';
         };
-        var t = document.startViewTransition(run);
-        if (t.finished && t.finished.then) t.finished.then(done, done);
-        else setTimeout(done, 500);
+        try {
+          var t = document.startViewTransition(once);
+          if (t.finished && t.finished.then) t.finished.then(done, done);
+          else setTimeout(done, 500);
+        } catch (err) {
+          /* An aborted transition must never swallow the action itself */
+          done();
+          once();
+        }
       }
 
       function openModal(slug) {
@@ -1496,6 +1503,11 @@ const datasetLd = {
         render(true);
       }
       syncModalFromHash();
+      window.__galaxyReady = true;
+      if (window.__surpriseQueued) {
+        window.__surpriseQueued = false;
+        openSurprise();
+      }
 
       /* Both extras wait for the idle frame: the first paint never sees them. */
       var idle = function () {
@@ -1504,6 +1516,15 @@ const datasetLd = {
       };
       if (document.readyState === 'complete') idle();
       else window.addEventListener('load', idle, { once: true });
+    }
+
+    /* The gallery wires itself up on idle. A click on Surprise me before that
+       would do nothing, so queue it and let init open the map when ready. */
+    var earlySurprise = document.getElementById('surprise');
+    if (earlySurprise) {
+      earlySurprise.addEventListener('click', function () {
+        if (!window.__galaxyReady) window.__surpriseQueued = true;
+      });
     }
 
     if ('requestIdleCallback' in window) requestIdleCallback(init, { timeout: 1500 });
