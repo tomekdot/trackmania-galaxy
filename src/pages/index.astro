@@ -381,6 +381,26 @@ const datasetLd = {
   <div class="toast" id="toast" hidden></div>
   <p class="sr-only" id="saved-live" role="status" aria-live="polite"></p>
 
+  <button class="chat-launcher" id="chat-launcher" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="chat" hidden>
+    Ask about Galaxy
+  </button>
+  <div class="chat" id="chat" role="dialog" aria-modal="false" aria-labelledby="chat-title" hidden>
+    <div class="chat-head">
+      <span class="chat-title" id="chat-title">Ask about Galaxy</span>
+      <button class="chat-close" id="chat-close" type="button" aria-label="Close chat">×</button>
+    </div>
+    <div class="chat-scopes" role="group" aria-label="Answer from">
+      <button class="chat-scope" type="button" data-scope="all" aria-pressed="true">All</button>
+      <button class="chat-scope" type="button" data-scope="maps" aria-pressed="false">Maps</button>
+      <button class="chat-scope" type="button" data-scope="docs" aria-pressed="false">Docs</button>
+    </div>
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+    <form class="chat-form" id="chat-form">
+      <input class="chat-input" id="chat-input" type="text" placeholder="Ask about maps, modes, mappers..." autocomplete="off" aria-label="Your question" />
+      <button class="chat-send" id="chat-send" type="submit">Send</button>
+    </form>
+  </div>
+
   <script type="application/json" id="map-data" set:html={json} />
 
   <script is:inline define:vars={{ base, BATCH }}>
@@ -1530,5 +1550,13 @@ const datasetLd = {
 
     if ('requestIdleCallback' in window) requestIdleCallback(init, { timeout: 1500 });
     else setTimeout(init, 100);
+  </script>
+
+  <script>
+    // The chat needs the local backend: load its code only on localhost, so the
+    // published static site never pays for it.
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+      import('../scripts/chat.js').then((mod) => mod.initChat());
+    }
   </script>
 </Layout>

@@ -87,6 +87,17 @@ into a pull request; nothing is auto-merged.
 - `public/thumbs/` — 512×512 WebP thumbnails, one per slug
 - `.github/ISSUE_TEMPLATE/map-record.yml`, `map-history.yml` — community submission forms
 - `src/styles/`, `public/`, `assets/`
+- `scripts/chat-server.mjs` + `src/scripts/chat.js` + `src/styles/chat.css` — local AI chat (see below)
+
+## Local AI chat (dev only)
+
+`npm run chat` starts `scripts/chat-server.mjs` on http://127.0.0.1:8787 with no
+new dependencies (Node http/fetch + the Gemini REST API). The gallery widget is
+loaded only on localhost and talks to that server; the published static site
+hides it, and its JS/CSS are code-split so production does not load them. The
+Gemini key lives in `.env.local` (`GEMINI_API_KEY=...`) and never reaches the
+client. Context is built from `src/data/maps.json` and the wiki markdown, so
+answers cite real maps and docs. Override the model with `GEMINI_MODEL`.
 
 ## Video embeds — links only, never uploads
 
