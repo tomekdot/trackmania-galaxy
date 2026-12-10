@@ -381,13 +381,20 @@ const datasetLd = {
   <div class="toast" id="toast" hidden></div>
   <p class="sr-only" id="saved-live" role="status" aria-live="polite"></p>
 
-  <button class="chat-launcher" id="chat-launcher" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="chat" hidden>
+  <button class="chat-launcher" id="chat-launcher" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="chat">
     Ask about Galaxy
   </button>
   <div class="chat" id="chat" role="dialog" aria-modal="false" aria-labelledby="chat-title" hidden>
     <div class="chat-head">
       <span class="chat-title" id="chat-title">Ask about Galaxy</span>
+      <button class="chat-key-btn" id="chat-key-btn" type="button" aria-expanded="false" aria-controls="chat-keybar" title="Use your own Gemini API key">Key</button>
       <button class="chat-close" id="chat-close" type="button" aria-label="Close chat">×</button>
+    </div>
+    <div class="chat-keybar" id="chat-keybar" hidden>
+      <input class="chat-key" id="chat-key" type="password" placeholder="Gemini API key" autocomplete="off" spellcheck="false" aria-label="Gemini API key" />
+      <button class="chat-key-save" id="chat-key-save" type="button">Save</button>
+      <button class="chat-key-forget" id="chat-key-forget" type="button">Forget</button>
+      <p class="chat-key-note">Kept in this browser only and sent directly to Google's Gemini API, never to this site.</p>
     </div>
     <div class="chat-scopes" role="group" aria-label="Answer from">
       <button class="chat-scope" type="button" data-scope="all" aria-pressed="true">All</button>
@@ -1553,10 +1560,12 @@ const datasetLd = {
   </script>
 
   <script>
-    // The chat needs the local backend: load its code only on localhost, so the
-    // published static site never pays for it.
-    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-      import('../scripts/chat.js').then((mod) => mod.initChat());
+    // Load the chat code on first use: the page never pays for it up front.
+    const chatLauncher = document.getElementById('chat-launcher');
+    if (chatLauncher) {
+      chatLauncher.addEventListener('click', () => {
+        import('../scripts/chat.js').then((mod) => mod.initChat(true));
+      }, { once: true });
     }
   </script>
 </Layout>

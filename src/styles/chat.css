@@ -63,6 +63,66 @@
   cursor: pointer;
 }
 .chat-close:hover { color: var(--text); background: var(--bg-3); }
+.chat-key-btn {
+  min-width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-dim);
+  font: 600 0.72rem/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.chat-key-btn:hover { color: var(--text); background: var(--bg-3); }
+.chat-key-btn[aria-expanded='true'] { color: var(--accent-high); background: var(--accent-soft); }
+
+.chat-keybar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-2);
+}
+.chat-keybar[hidden] { display: none; }
+.chat-key {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+}
+.chat-key:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.chat-key-save,
+.chat-key-forget {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-1);
+  color: var(--text);
+  font: 600 0.78rem/1 var(--font-sans);
+  cursor: pointer;
+}
+.chat-key-save { border-color: var(--accent-line); color: var(--accent-high); }
+.chat-key-save:hover { background: var(--accent-soft); }
+.chat-key-forget:hover { color: var(--red); border-color: var(--red); }
+.chat-key-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
 
 .chat-scopes {
   display: flex;

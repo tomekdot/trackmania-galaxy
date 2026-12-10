@@ -15,6 +15,7 @@ import http from 'node:http';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildContext, parseDoc } from '../src/lib/chat-context.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.CHAT_PORT) || 8787;
@@ -47,150 +48,13 @@ function loadEnv() {
 const maps = JSON.parse(readFileSync(path.join(ROOT, 'src/data/maps.json'), 'utf8'));
 const cache = JSON.parse(readFileSync(path.join(ROOT, 'data/maps.json'), 'utf8'));
 const uidBySlug = new Map(cache.map((c) => [c.slug, c.uid]));
+for (const m of maps) m.uid = uidBySlug.get(m.slug) || '';
 
-function slugify(text) {
-  return text
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-function loadDocs() {
-  const dir = path.join(ROOT, 'src/content/docs/docs');
-  return readdirSync(dir)
-    .filter((f) => f.endsWith('.md'))
-    .sort()
-    .map((file) => {
-      const raw = readFileSync(path.join(dir, file), 'utf8').replace(/^---[\s\S]*?---/, '');
-      const slug = file.replace(/\.md$/, '');
-      const title = (raw.match(/^#\s+(.+)$/m) || [])[1] || slug;
-      const sections = [];
-      let current = { id: 'doc-top', heading: title, text: '' };
-      for (const line of raw.split(/\r?\n/)) {
-        const h = line.match(/^(#{2,3})\s+(.+)$/);
-        if (h) {
-          if (current.text.trim()) sections.push(current);
-          current = { id: slugify(h[2]), heading: h[2], text: '' };
-        } else {
-          current.text += line + '\n';
-        }
-      }
-      if (current.text.trim()) sections.push(current);
-      return { slug, title, sections };
-    });
-}
-
-const docs = loadDocs();
-
-// ── context ────────────────────────────────────────────────────────────────
-const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'are', 'was', 'you', 'jak', 'jest', 'sie', 'nie', 'co', 'na', 'do', 'z', 'i', 'w', 'o', 'to', 'czy', 'mi', 'moj', 'moja', 'map', 'mapy', 'mapa']);
-
-function normalize(text) {
-  return text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
-}
-
-function tokenize(query) {
-  return [...new Set(normalize(query).split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !STOP.has(t)))];
-}
-
-function score(haystack, tokens) {
-  const text = normalize(haystack);
-  let n = 0;
-  for (const t of tokens) {
-    let at = text.indexOf(t);
-    while (at !== -1) { n++; at = text.indexOf(t, at + t.length); }
-  }
-  return n;
-}
-
-function buildContext(query, scope) {
-  const tokens = tokenize(query);
-  const sources = [];
-  const blocks = [];
-
-  const envCounts = {};
-  const modeCounts = {};
-  const mapperCounts = {};
-  for (const m of maps) {
-    if (m.environment) envCounts[m.environment] = (envCounts[m.environment] || 0) + 1;
-    if (m.mode) modeCounts[m.mode] = (modeCounts[m.mode] || 0) + 1;
-    if (m.mapper) mapperCounts[m.mapper] = (mapperCounts[m.mapper] || 0) + 1;
-  }
-
-  const summary = [
-    `Total maps: ${maps.length}`,
-    `Modes: ${Object.entries(modeCounts).map(([k, v]) => `${k}: ${v}`).join(', ')}`,
-    `Environments: ${Object.entries(envCounts).map(([k, v]) => `${k}: ${v}`).join(', ')}`,
-    `Wiki pages: ${docs.map((d) => d.title).join(', ')}`,
-  ].join('\n');
-
-  if (scope !== 'docs') {
-    /* A query that names a mode or environment filters the pool first, so
-       "stadium maps" means the Stadium maps, not maps with Stadium in the name. */
-    const envHits = Object.keys(envCounts).filter((e) => tokens.includes(normalize(e)));
-    const modeHits = Object.keys(modeCounts).filter((m) => normalize(m).split(/\s+/).every((t) => tokens.includes(t)));
-    let pool = maps;
-    if (envHits.length) pool = pool.filter((m) => envHits.includes(m.environment));
-    if (modeHits.length) pool = pool.filter((m) => modeHits.includes(m.mode));
-
-    const ranked = pool
-      .map((m) => {
-        const uid = uidBySlug.get(m.slug) || '';
-        const hay = `${m.name} ${m.mapper || ''} ${m.mode || ''} ${m.environment || ''} ${uid}`;
-        return { m, uid, s: score(hay, tokens) };
-      })
-      .sort((a, b) => b.s - a.s || (b.m.stars_avg || 0) - (a.m.stars_avg || 0));
-    const picked = tokens.length ? ranked.filter((r) => r.s > 0).slice(0, 8) : ranked.slice(0, 5);
-    if (picked.length) {
-      const filterLabel = [envHits.join('/'), modeHits.join('/')].filter(Boolean).join(' · ');
-      const lines = picked.map(({ m, uid }) => {
-        const index = sources.length + 1;
-        sources.push({ index, kind: 'map', title: m.name, href: `${SITE_BASE}/maps/${m.slug}/` });
-        const stars = m.stars_avg != null ? `★${m.stars_avg.toFixed(1)} (${m.stars_total || 0} votes)` : 'no rating';
-        return `[Source ${index}] ${m.name} | ${m.mode || 'unknown mode'} | ${m.environment || 'unknown env'} | by ${m.mapper || 'unknown'} | ${stars} | UID ${uid || 'unknown'} | ${m.uploaded || ''}`;
-      });
-      blocks.push(`### Matching Maps${filterLabel ? ` (filtered: ${filterLabel}, ${pool.length} candidates)` : ''}\n` + lines.join('\n'));
-    }
-  }
-
-  if (scope !== 'maps') {
-    const ranked = [];
-    for (const doc of docs) {
-      for (const section of doc.sections) {
-        const s = score(`${doc.title} ${section.heading}`, tokens) * 4 + score(section.text, tokens);
-        if (s > 0 || scope === 'docs') ranked.push({ doc, section, s });
-      }
-    }
-    ranked.sort((a, b) => b.s - a.s);
-    const picked = ranked.slice(0, 6);
-    if (picked.length) {
-      const lines = picked.map(({ doc, section }) => {
-        const href = section.id === 'doc-top' ? `${SITE_BASE}/docs/${doc.slug}/` : `${SITE_BASE}/docs/${doc.slug}/#${section.id}`;
-        const index = sources.length + 1;
-        sources.push({ index, kind: 'doc', title: `${doc.title} — ${section.heading}`, href });
-        return `[Source ${index}] ${section.heading}:\n${section.text.slice(0, 1600)}`;
-      });
-      blocks.push('### Matching Wiki Documentation\n' + lines.join('\n\n'));
-    }
-  }
-
-  const instruction = [
-    'You are the Trackmania Galaxy Wiki & Maps AI Assistant.',
-    'Answer concisely and accurately in the same language as the user (Polish in, Polish out; English in, English out).',
-    'Base every fact strictly on the catalog and wiki excerpts below. Never invent ratings, vote counts, UIDs, mappers or records.',
-    'When a fact comes from a [Source N] entry, cite it inline as [N].',
-    'Format with short paragraphs, bullet lists and inline code for UIDs.',
-    '',
-    '### Catalog Overview',
-    summary,
-    '',
-    ...blocks,
-  ].join('\n');
-
-  return { instruction, sources, tokens, mapCount: maps.length, docCount: docs.length };
-}
+const docsDir = path.join(ROOT, 'src/content/docs/docs');
+const docs = readdirSync(docsDir)
+  .filter((f) => f.endsWith('.md'))
+  .sort()
+  .map((file) => parseDoc(file.replace(/\.md$/, ''), readFileSync(path.join(docsDir, file), 'utf8')));
 
 // ── http ───────────────────────────────────────────────────────────────────
 function cors(req) {
@@ -245,7 +109,7 @@ async function streamChat(req, res) {
     return;
   }
   const scope = body.scope === 'maps' || body.scope === 'docs' ? body.scope : 'all';
-  const ctx = buildContext(last.text, scope);
+  const ctx = buildContext({ query: last.text, scope, maps, docs, siteBase: SITE_BASE });
 
   const upstream = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:streamGenerateContent?alt=sse`,
@@ -321,7 +185,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (url.pathname === '/api/context' && req.method === 'GET') {
-      const ctx = buildContext(url.searchParams.get('q') || '', url.searchParams.get('scope') || 'all');
+      const ctx = buildContext({ query: url.searchParams.get('q') || '', scope: url.searchParams.get('scope') || 'all', maps, docs, siteBase: SITE_BASE });
       sendJson(req, res, 200, {
         chars: ctx.instruction.length,
         sources: ctx.sources,
