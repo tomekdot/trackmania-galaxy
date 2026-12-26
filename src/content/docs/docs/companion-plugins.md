@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-Community-developed plugins and utilities that enhance the TrackMania² Galaxy experience.
+Community-developed plugins and utilities that enhance the Trackmania Galaxy experience.
 
 ---
 

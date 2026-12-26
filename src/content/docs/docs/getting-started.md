@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-New to TrackMania² Galaxy? This guide will walk you through everything you need to know to get started.
+New to Trackmania Galaxy? This guide will walk you through everything you need to know to get started.
 
 ---
 

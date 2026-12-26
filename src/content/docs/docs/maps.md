@@ -1,6 +1,6 @@
 ---
 title: "Maps & Records"
-description: "How per-map pages, community screenshots and record histories work in TrackMania² Galaxy."
+description: "How per-map pages, community screenshots and record histories work in Trackmania Galaxy."
 sidebar:
   order: 5
 ---
@@ -29,11 +29,10 @@ This is a static site: there is no upload form or database. Contributions land t
 
 Map pages are generated from two public sources, then enriched by the community:
 
-1. **ManiaPlanet Feedback** — the official episode page for the Pursuit Multienvironment playlist (`votes/display/106`) provides the map names, UIDs, thumbnails, community ratings, and the per-star vote breakdown (`[5★, 4★, 3★, 2★, 1★]`).
+1. **ManiaPlanet Feedback** — the official episode page for the Pursuit Multienvironment playlist (`votes/display/106`) provides the map names, UIDs, thumbnails and community ratings.
 2. **ManiaExchange API** — adds mapper, environment, map type, upload date and the MX map link. Maps that are not indexed on MX keep their name, thumbnail and ratings, with the remaining fields marked unknown.
 
-- Source data and the UID → page slug mapping are cached in `src/data/maps.json` and `src/data/map-uids.json`.
-- Per-star rating distributions are read from each map's optional `stars_dist` field (`[5★, 4★, 3★, 2★, 1★]`) when provided by `tomekdot/pursuit-maps`, falling back to `src/data/star-distributions.json` (keyed by map slug) so both the Quick View modal and full map page display consistent vote bars.
+- Source data and the UID → page slug mapping are cached in `src/data/maps.json`.
 - A re-run **never overwrites community content**: screenshots, records and descriptions stay intact. New maps from the playlist get new pages.
 
 :::caution

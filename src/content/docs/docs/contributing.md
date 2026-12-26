@@ -1,6 +1,6 @@
 ---
 title: "Contributing"
-description: "How to contribute to the TrackMania² Galaxy wiki — edits, screenshots, records and guides."
+description: "How to contribute to the Trackmania Galaxy wiki — edits, screenshots, records and guides."
 sidebar:
   order: 9
 ---
@@ -9,7 +9,7 @@ This wiki is maintained by the community. Everyone is welcome to contribute!
 
 ## How to Contribute
 
-The TrackMania² Galaxy Wiki is open source and hosted on GitHub. There are several ways you can help:
+The Trackmania Galaxy Wiki is open source and hosted on GitHub. There are several ways you can help:
 
 - **Fix typos or broken links** — small edits are welcome!
 - **Add new screenshots** — enrich pages with visuals
@@ -121,5 +121,5 @@ This wiki uses [Starlight](https://starlight.astro.build/) (Astro). Refer to its
 All contributors are expected to be respectful and constructive. Harmful, misleading, or disruptive contributions will be removed.
 
 :::tip
-Thank you for helping make the TrackMania² Galaxy Wiki better for everyone!
+Thank you for helping make the Trackmania Galaxy Wiki better for everyone!
 :::
