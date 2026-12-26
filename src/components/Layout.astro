@@ -94,18 +94,21 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
     <header class="topbar">
       <div class="topbar-left">
         <a class="logo" href={`${base}/`} aria-label="Trackmania Galaxy home">
-          <img class="logo-img" src={logo.src} alt="Trackmania Galaxy" width="448" height="191" />
+          <img class="logo-img" src={logo.src} alt="" width="448" height="191" />
+          <span class="logo-text">Trackmania Galaxy</span>
         </a>
-        <a class="back-portfolio" href={portfolio} rel="author">
-          <span aria-hidden="true">←</span> tomekdot
-        </a>
+        <span class="topbar-sep" aria-hidden="true">/</span>
+        <a class="back-portfolio" href={portfolio} rel="author">tomekdot</a>
       </div>
 
       <nav class="topnav" aria-label="Main">
         <a href={`${base}/`} aria-current={section === 'maps' ? 'page' : undefined}>Maps</a>
         <a href={`${base}/docs/`} aria-current={section === 'docs' ? 'page' : undefined}>Docs</a>
-        <a href={repo} rel="noopener">GitHub</a>
+        <a class="nav-contrib" href={`${base}/docs/contributing/`}>Contribute</a>
+        <a class="nav-github" href={repo} rel="noopener">GitHub</a>
+      </nav>
 
+      <div class="topbar-right">
         <div class="theme-picker">
           <button
             class="theme-btn"
@@ -152,7 +155,7 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
             </button>
           </div>
         </div>
-      </nav>
+      </div>
     </header>
 
     <main id="main">
@@ -162,20 +165,23 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="footer-about">
-          <p class="footer-copy">© 2026 tomekdot</p>
+          <p class="footer-copy">© 2026 tomekdot · Trackmania Galaxy</p>
           <p class="footer-note">
-            Fan-made community wiki for the TrackMania² Galaxy title pack. Data from the
-            official ManiaPlanet Feedback episode, enriched with ManiaExchange.
+            Fan-made community wiki for TrackMania² Galaxy. Data from the official ManiaPlanet
+            Feedback episode, enriched with ManiaExchange.
             {lastUpdated && <> Last updated <time datetime={lastUpdated}>{lastUpdated}</time>.</>}
           </p>
         </div>
         <nav class="footer-links" aria-label="Footer">
           <a href={`${base}/`}>Maps</a>
           <a href={`${base}/docs/`}>Docs</a>
-          <a href="https://github.com/tomekdot/pursuit-maps" rel="noopener">Data source</a>
+          <a href="https://github.com/tomekdot/pursuit-maps" rel="noopener">Data</a>
           <a href={repo} rel="noopener">GitHub</a>
+          <a class="footer-pill" href={portfolio}>Portfolio</a>
+          <button class="footer-pill footer-top" id="top-link" type="button" aria-label="Back to top">
+            <span aria-hidden="true">↑</span> Top
+          </button>
         </nav>
-        <a class="btn primary footer-cta" href={portfolio}>Back to portfolio</a>
       </div>
     </footer>
 
@@ -295,6 +301,12 @@ const ld = JSON.stringify(jsonLd || defaultJsonLd).replace(/</g, '\\u003c');
         ph.textContent = (t.alt || 'Map').replace(/\s*[—–-]\s*map thumbnail$/i, '');
         t.replaceWith(ph);
       }, true);
+    </script>
+    <script>
+      // Back-to-top button in the footer.
+      document.getElementById('top-link')?.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
     </script>
   </body>
 </html>

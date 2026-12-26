@@ -259,8 +259,11 @@ for (const row of pending) {
     try {
       const jpg = await fetchWithRetry(thumb, { as: 'buffer', tries: 3 });
       await mkdir(THUMB_DIR, { recursive: true });
-      await sharp(jpg)
-        .resize(512, 512, { fit: 'cover', position: 'centre' })
+      const img = sharp(jpg);
+      const meta = await img.metadata();
+      const width = Math.min(640, meta.width || 640);
+      await img
+        .resize({ width, withoutEnlargement: true })
         .webp({ quality: 80, effort: 4 })
         .toFile(path.join(THUMB_DIR, `${slug}.webp`));
     } catch (err) {

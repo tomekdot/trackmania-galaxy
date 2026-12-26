@@ -29,6 +29,8 @@
 
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
+  --sl-nav-height: 56px;
+  --sl-menu-button-size: 36px;
 
   color-scheme: dark;
 }
@@ -63,10 +65,32 @@ starlight-theme-select { display: none; }
    restyles them with the shared tokens. */
 
 /* Header */
-.header { backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
-.docs-header { display: flex; align-items: center; gap: 16px; height: 100%; }
+.header {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px;
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.docs-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  width: 100%;
+}
 .docs-brand { display: flex; align-items: center; text-decoration: none; flex-shrink: 0; }
-.docs-logo { height: 26px; width: auto; display: block; }
+.docs-logo { height: 28px; width: auto; display: block; }
+.docs-brand .logo-text {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
 .docs-nav { display: flex; align-items: center; gap: 2px; margin-inline-start: 8px; }
 .docs-nav a {
   color: var(--text-dim);
@@ -155,9 +179,40 @@ starlight-theme-select { display: none; }
 
 @media (max-width: 50em) {
   .docs-nav { display: none; }
-  .docs-right { margin-inline-end: calc(var(--sl-menu-button-size) + 8px); }
+  .docs-right {
+    gap: 8px;
+    margin-inline-end: calc(var(--sl-menu-button-size) + 12px);
+  }
   .theme-btn-label { display: none; }
-  .theme-btn { padding: 0 9px; }
+  .theme-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .docs-right site-search button[data-open-modal] {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  starlight-menu-button button {
+    position: fixed;
+    top: 10px;
+    inset-inline-end: 16px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-1);
+    color: var(--text);
+    box-shadow: none;
+  }
+  starlight-menu-button button:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-2);
+  }
 }
 
 /* Sidebar card */

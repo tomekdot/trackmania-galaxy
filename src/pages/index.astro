@@ -45,6 +45,19 @@ const totals = {
   pursuit: cards.filter((m) => m.mode === 'Pursuit').length,
   goalHunt: cards.filter((m) => m.mode === 'Goal Hunt').length,
 };
+const uniqueMappers = new Set(cards.map((m) => m.mapper).filter(Boolean)).size;
+
+// Highlights: highest-rated map per mode plus the newest release. The fourth
+// card is a random pick chosen/created in the browser so it stays fresh.
+const topByMode = (mode) =>
+  cards
+    .filter((m) => m.mode === mode)
+    .sort((a, b) => (b.stars_avg ?? -1) - (a.stars_avg ?? -1) || a.name.localeCompare(b.name, 'en'))[0] ||
+  null;
+const topPursuit = topByMode('Pursuit');
+const topGoalHunt = topByMode('Goal Hunt');
+const latestMap = byNewest[0] || null;
+const DOCS_COUNT = 9; // keep in sync with src/content/docs/docs
 
 const envValues = [
   ...ENV_ORDER.filter((e) => cards.some((m) => m.environment === e)),
@@ -106,252 +119,483 @@ const datasetLd = {
 
 <Layout title={title} description={description} section="maps" lastUpdated={updatedLabel} jsonLd={datasetLd} preloadImage={firstBatch[0].thumb}>
   <section class="hero" aria-labelledby="hero-title">
-    <h1 class="hero-logo-wrap" id="hero-title">
-      <img class="hero-logo" src={logo.src} alt="Trackmania Galaxy" width="448" height="191" />
-    </h1>
-    <p class="tagline">Pursuit and Goal Hunt — every map from the official Feedback episode.</p>
-
-    <div class="hero-stats">
-      <dl class="stat-tiles" id="stat-tiles">
-        <div class="stat-tile">
-          <dt>Maps</dt>
-          <dd><span class="stat-num" id="stat-maps">{totals.maps}</span><span class="stat-of">/{totals.maps}</span></dd>
+      <div class="hero-inner">
+        <div class="hero-brand">
+          <img class="hero-logo" src={logo.src} alt="Trackmania Galaxy" width="448" height="191" />
         </div>
-        <div class="stat-tile">
-          <dt>Pursuit</dt>
-          <dd><span class="stat-num" id="stat-pursuit">{totals.pursuit}</span><span class="stat-of">/{totals.pursuit}</span></dd>
-        </div>
-        <div class="stat-tile">
-          <dt>Goal Hunt</dt>
-          <dd><span class="stat-num" id="stat-goalhunt">{totals.goalHunt}</span><span class="stat-of">/{totals.goalHunt}</span></dd>
-        </div>
-      </dl>
-      <div class="env-summary" id="env-summary">
-        <div class="env-bar" id="env-bar" role="group" aria-label="Maps per environment in the current result">
-          {envValues.map((e) => {
-            const n = countOf('environment', e);
-            return (
-              <button
-                class={`env-seg env-${e.toLowerCase()}`}
-                type="button"
-                data-env={e}
-                style={`flex-grow:${n}`}
-                hidden={n === 0}
-                aria-pressed="false"
-                aria-label={`${e}: ${n} maps`}
-                title={`${e}: ${n} maps`}
-              />
-            );
-          })}
-        </div>
-        <div class="env-legend" id="env-legend">
-          {envValues.map((e) => {
-            const n = countOf('environment', e);
-            return (
-              <button class="env-legend-item" type="button" data-env={e} aria-pressed="false" title={`Filter by ${e}`}>
-                <span class={`env-dot env-${e.toLowerCase()}`} aria-hidden="true"></span>
-                <span class="env-legend-name">{e}</span>
-                <span class="env-legend-count">{n}</span>
-              </button>
-            );
-          })}
+        <div class="hero-content">
+          <h1 id="hero-title">Trackmania Galaxy</h1>
+          <p class="hero-tagline">
+            Every Pursuit and Goal Hunt map from the official ManiaPlanet Feedback episode —
+            ratings, records, thumbnails and community wiki guides.
+          </p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#browse">
+              Browse maps
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+            <a class="btn" href={`${base}/docs/`}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+              </svg>
+              Wiki guides
+            </a>
+            <a class="icon-btn" href="https://github.com/tomekdot/trackmania-galaxy" target="_blank" rel="noopener" aria-label="GitHub repository" title="GitHub">
+                          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                            <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z" />
+                          </svg>
+                        </a>
+                                    <a class="icon-btn" href="https://github.com/tomekdot/pursuit-maps" target="_blank" rel="noopener" aria-label="Dataset source" title="Dataset">
+                                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <ellipse cx="12" cy="5" rx="8" ry="3" />
+                                        <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+                                        <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+                                      </svg>
+                                    </a>
+                                  </div>
+          <p class="hero-line">
+            <strong>{totals.maps}</strong> maps
+            <span aria-hidden="true">·</span>
+            {totals.pursuit} Pursuit
+            <span aria-hidden="true">·</span>
+            {totals.goalHunt} Goal Hunt
+            {updatedLabel && (
+              <>
+                <span aria-hidden="true">·</span>
+                Updated <time datetime={updatedIso}>{updatedLabel}</time>
+              </>
+            )}
+          </p>
         </div>
       </div>
-      {updatedLabel && (
-        <p class="hero-updated">
-          Updated <time datetime={updatedIso}>{updatedLabel}</time>
-        </p>
-      )}
-    </div>
+      <svg class="hero-orbital" viewBox="0 0 640 260" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+        <defs>
+          <radialGradient id="heroSoftGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(56, 189, 248, 0.32)" />
+            <stop offset="100%" stopColor="rgba(56, 189, 248, 0)" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="380" cy="140" rx="220" ry="102" fill="none" stroke="rgba(191, 219, 254, 0.14)" stroke-width="1" />
+        <ellipse cx="380" cy="140" rx="140" ry="64" fill="none" stroke="rgba(191, 219, 254, 0.16)" stroke-width="1" stroke-dasharray="3 6" />
+        <circle cx="420" cy="64" r="68" fill="url(#heroSoftGlow)" />
+        <circle cx="310" cy="176" r="2.5" fill="rgba(186, 230, 253, 0.7)" />
+        <circle cx="420" cy="64" r="3.5" fill="rgba(250, 204, 21, 0.72)" />
+        <circle cx="515" cy="118" r="2.5" fill="rgba(125, 211, 252, 0.68)" />
+        <circle cx="472" cy="198" r="2.5" fill="rgba(167, 139, 250, 0.65)" />
+        <line x1="310" y1="176" x2="420" y2="64" stroke="rgba(147, 197, 253, 0.2)" stroke-width="1" />
+        <line x1="420" y1="64" x2="515" y2="118" stroke="rgba(147, 197, 253, 0.2)" stroke-width="1" />
+        <line x1="515" y1="118" x2="472" y2="198" stroke="rgba(147, 197, 253, 0.18)" stroke-width="1" />
+      </svg>
+    </section>
 
-    <div class="hero-actions">
-      <button class="btn" type="button" id="surprise">Surprise me</button>
-    </div>
-  </section>
+    <section class="featured" aria-labelledby="featured-title">
+      <div class="featured-head">
+        <h2 id="featured-title">Highlights</h2>
+        <a class="featured-all" href="#browse">
+          Browse all
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </a>
+      </div>
+      <div class="featured-grid">
+        {topPursuit && (
+                  <button class="featured-card" type="button" data-slug={topPursuit.slug}>
+                    <span class="featured-top">
+                      <span class="featured-kicker">Top Pursuit</span>
+                      {topPursuit.stars_avg != null && (
+                        <span class="featured-star" title={`Rating: ${topPursuit.stars_avg.toFixed(1)} of 5`}>
+                          ★ {topPursuit.stars_avg.toFixed(1)}
+                        </span>
+                      )}
+                    </span>
+                    <span class="featured-title">{topPursuit.displayName}</span>
+                    <span class="featured-meta">
+                      <span>{topPursuit.mapper ? `by ${topPursuit.mapper}` : 'Community map'}</span>
+                      {topPursuit.stars_total ? <span>· {topPursuit.stars_total} votes</span> : null}
+                    </span>
+                    <span class="featured-foot">
+                      <span class="featured-env">
+                        <span class={`env-dot env-${String(topPursuit.environment || '').toLowerCase()}`} aria-hidden="true"></span>
+                        {topPursuit.environment || 'Multi-env'}
+                        <span class="featured-year">{String(topPursuit.uploaded || '').slice(0, 4) || '—'}</span>
+                      </span>
+                      <span class="featured-mode">{topPursuit.modeLabel}</span>
+                    </span>
+                  </button>
+                )}
+                {topGoalHunt && (
+                  <button class="featured-card" type="button" data-slug={topGoalHunt.slug}>
+                    <span class="featured-top">
+                      <span class="featured-kicker">Top Goal Hunt</span>
+                      {topGoalHunt.stars_avg != null && (
+                        <span class="featured-star" title={`Rating: ${topGoalHunt.stars_avg.toFixed(1)} of 5`}>
+                          ★ {topGoalHunt.stars_avg.toFixed(1)}
+                        </span>
+                      )}
+                    </span>
+                    <span class="featured-title">{topGoalHunt.displayName}</span>
+                    <span class="featured-meta">
+                      <span>{topGoalHunt.mapper ? `by ${topGoalHunt.mapper}` : 'Community map'}</span>
+                      {topGoalHunt.stars_total ? <span>· {topGoalHunt.stars_total} votes</span> : null}
+                    </span>
+                    <span class="featured-foot">
+                      <span class="featured-env">
+                        <span class={`env-dot env-${String(topGoalHunt.environment || '').toLowerCase()}`} aria-hidden="true"></span>
+                        {topGoalHunt.environment || 'Multi-env'}
+                        <span class="featured-year">{String(topGoalHunt.uploaded || '').slice(0, 4) || '—'}</span>
+                      </span>
+                      <span class="featured-mode">{topGoalHunt.modeLabel}</span>
+                    </span>
+                  </button>
+                )}
+                {latestMap && (
+                  <button class="featured-card" type="button" data-slug={latestMap.slug}>
+                    <span class="featured-top">
+                      <span class="featured-kicker">Latest Release</span>
+                      {latestMap.stars_avg != null && (
+                        <span class="featured-star" title={`Rating: ${latestMap.stars_avg.toFixed(1)} of 5`}>
+                          ★ {latestMap.stars_avg.toFixed(1)}
+                        </span>
+                      )}
+                    </span>
+                    <span class="featured-title">{latestMap.displayName}</span>
+                    <span class="featured-meta">
+                      <span>{latestMap.mapper ? `by ${latestMap.mapper}` : 'Community map'}</span>
+                      {latestMap.stars_total ? <span>· {latestMap.stars_total} votes</span> : null}
+                    </span>
+                    <span class="featured-foot">
+                      <span class="featured-env">
+                        <span class={`env-dot env-${String(latestMap.environment || '').toLowerCase()}`} aria-hidden="true"></span>
+                        {latestMap.environment || 'Multi-env'}
+                        <span class="featured-year">{String(latestMap.uploaded || '').slice(0, 4) || '—'}</span>
+                      </span>
+                      <span class="featured-mode">{latestMap.modeLabel}</span>
+                    </span>
+                  </button>
+                )}
+                <div class="featured-card random-card" id="random-card">
+                  <img class="random-bg" id="random-bg" src="" alt="" aria-hidden="true" hidden />
+                  <span class="random-shine" aria-hidden="true"></span>
+                  <button class="random-hit" id="random-hit" type="button" aria-label="Open random map"></button>
+                  <div class="random-head">
+                    <span class="featured-kicker">Random pick</span>
+                    <button class="shuffle" id="shuffle" type="button" aria-label="Pick another random map" title="Shuffle random map">
+                      <svg class="shuffle-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 18h3l4-8 4 8 4-8 3 2" />
+                        <path d="M2 6h4l2.5 5L13 6h4" />
+                      </svg>
+                      Shuffle
+                    </button>
+                  </div>
+                  <span class="featured-title" id="random-title">{latestMap ? latestMap.displayName : 'Loading…'}</span>
+                  <span class="featured-meta">
+                    <span class="featured-rating" id="random-rating"></span>
+                    <span id="random-mapper"></span>
+                    <span class="featured-votes" id="random-votes"></span>
+                  </span>
+                  <span class="featured-foot">
+                    <span class="featured-env">
+                      <span class="env-dot" id="random-env-dot" aria-hidden="true"></span>
+                      <span id="random-env"></span>
+                      <span class="featured-year" id="random-year"></span>
+                    </span>
+                    <span class="featured-mode" id="random-mode"></span>
+                  </span>
+                </div>
+      </div>
+    </section>
 
   <section class="browse" id="browse" aria-label="Search and filters">
-    <div class="pinbar" id="pinbar">
-      <div class="search-row">
-        <div class="search-field">
-          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M16.5 16.5 21 21" />
-          </svg>
-          <input
-            id="q"
-            type="search"
-            name="q"
-            placeholder="Search maps or mappers..."
-            autocomplete="off"
-            spellcheck="false"
-            aria-label="Search maps or mappers"
-          />
-          <button class="q-clear" type="button" id="q-clear" aria-label="Clear search" hidden>×</button>
-        </div>
+    <div class="layout">
+          <aside class="sidebar" aria-label="Catalog filters">
+            <div class="seg-toggle" role="group" aria-label="Switch between maps and docs">
+              <a class="seg is-active" href="#browse">Maps · {totals.maps}</a>
+              <a class="seg" href={`${base}/docs/`}>Docs · {DOCS_COUNT}</a>
+            </div>
 
-        <button
-          class="filters-btn"
-          type="button"
-          id="filters-btn"
-          aria-expanded="false"
-          aria-controls="filters-pop"
-          aria-label="Filters"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 6h16M7 12h10M10 18h4" />
-          </svg>
-          <span class="fb-label">Filters</span>
-          <span class="pin-badge" id="filters-count" hidden>0</span>
-        </button>
-
-        <p class="result-count" id="count" role="status" aria-live="polite">{totals.maps} maps</p>
-      </div>
-
-      <div class="active-filters" id="active-filters" hidden>
-        <span class="af-label">Active filters</span>
-        <div class="af-chips" id="af-chips"></div>
-        <button class="chip clear-all" type="button" id="clear-all">Clear all</button>
-      </div>
-
-      <div class="saved-tools" id="saved-tools" hidden>
-        <span class="chip-count" id="saved-tools-count"></span>
-        <button class="chip clear-all" type="button" id="clear-saved">Clear saved</button>
-        <button class="chip" type="button" id="undo-saved" hidden>Undo</button>
-      </div>
-
-      <!-- Populated by the script: a copy of the chip rows below, for scrolling deep -->
-      <div class="filters-pop" id="filters-pop" tabindex="-1" hidden>
-        <div class="pop-actions">
-          <button class="chip clear-all" type="button" id="clear-all-pop">Clear all</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="browse-panel">
-      <div class="facets" id="facets-inline">
-        <div class="facet">
-          <span class="facet-label" id="env-label">Environment</span>
-          <div class="chips" role="group" aria-labelledby="env-label">
-            {envValues.map((e) => (
-              <button class="chip" type="button" data-facet="env" data-value={e} aria-pressed="false">
-                <span class={`env-dot env-${e.toLowerCase()}`} aria-hidden="true"></span>
-                <span class="chip-label">{e}</span>
-                <span class="chip-count">{countOf('environment', e)}</span>
+            <div class="side-card browse-card">
+              <div class="side-head">
+                <h2>Browse</h2>
+                <button class="side-reset" id="reset-side" type="button">Reset</button>
+              </div>
+              <button class="all-maps" id="all-maps" type="button">
+                <span>All maps</span>
+                <span class="all-count">{totals.maps}</span>
               </button>
-            ))}
-          </div>
-        </div>
 
-        <div class="facet">
-          <span class="facet-label" id="mode-label">Mode</span>
-          <div class="chips" role="group" aria-labelledby="mode-label">
-            {modeValues.map((e) => (
-              <button class="chip" type="button" data-facet="mode" data-value={e} aria-pressed="false">
-                <span class="chip-label">{e}</span>
-                <span class="chip-count">{countOf('mode', e)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+              <div class="facets" id="facets-inline">
+                <div class="facet">
+                  <span class="facet-label" id="env-label">Environment</span>
+                  <div class="chips" role="group" aria-labelledby="env-label">
+                    {envValues.map((e) => (
+                      <button class="chip" type="button" data-facet="env" data-value={e} aria-pressed="false">
+                        <span class={`env-dot env-${e.toLowerCase()}`} aria-hidden="true"></span>
+                        <span class="chip-label">{e}</span>
+                        <span class="chip-count">{countOf('environment', e)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-        <div class="facet facet-saved" id="facet-saved" hidden>
-          <span class="sr-only" id="saved-label">Saved</span>
-          <div class="chips" role="group" aria-labelledby="saved-label">
-            <button class="chip" type="button" data-saved-filter aria-pressed="false" title="Saved maps are stored in this browser only">
-              <span class="chip-label">♥ Saved</span>
-              <span class="chip-count" data-saved-count>0</span>
-            </button>
-          </div>
-        </div>
+                <div class="facet">
+                  <span class="facet-label" id="mode-label">Mode</span>
+                  <div class="chips" role="group" aria-labelledby="mode-label">
+                    {modeValues.map((e) => (
+                      <button class="chip" type="button" data-facet="mode" data-value={e} aria-pressed="false">
+                        <span class="chip-label">{e}</span>
+                        <span class="chip-count">{countOf('mode', e)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-        <label class="sort">
-          <span class="facet-label">Sort</span>
-          <select id="sort">
-            <option value="newest">Newest</option>
-            <option value="name">Name</option>
-            <option value="mapper">Mapper</option>
-            <option value="rating">Highest rated</option>
-          </select>
-        </label>
-      </div>
-    </div>
-  </section>
+                <div class="facet facet-saved" id="facet-saved" hidden>
+                  <span class="sr-only" id="saved-label">Saved</span>
+                  <div class="chips" role="group" aria-labelledby="saved-label">
+                    <button class="chip" type="button" data-saved-filter aria-pressed="false" title="Saved maps are stored in this browser only">
+                      <span class="chip-label">♥ Saved</span>
+                      <span class="chip-count" data-saved-count>0</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-  <section class="grid" id="grid" aria-label="Map gallery">
-    {firstBatch.map((m, i) => (
-      <article class="card" data-slug={m.slug}>
-        <div class="thumb">
-          <span class="thumb-fill" style={`background-image:url("${m.thumb}")`} aria-hidden="true"></span>
-          <img
-            src={m.thumb}
-            alt={`${m.name} — map thumbnail`}
-            width="512"
-            height="512"
-            loading={i < 3 ? 'eager' : 'lazy'}
-            decoding={i < 3 ? 'sync' : 'async'}
-            fetchpriority={i === 0 ? 'high' : undefined}
-            data-fallback={m.thumbnail}
-          />
-        </div>
-        <div class="card-body">
-          <h2 class="card-title" title={m.name}>
-            <a class="card-link" href={`${base}/maps/${m.slug}/`} title={m.name}>{m.displayName}</a>
-          </h2>
-          {m.mapper ? (
-            <p class="card-by">
-              by{' '}
-              <button class="mapper-btn" type="button" data-mapper={m.mapper} aria-label={`Show maps by ${m.mapper}`}>{m.mapper}</button>
-            </p>
-          ) : (
-            <p class="card-by">mapper unknown</p>
-          )}
-          <div class="card-badges">
-            {m.mode && <span class="badge">{m.modeLabel}</span>}
-            {m.environment && (
-              <span class="badge">
-                <span class={`env-dot env-${m.environment.toLowerCase()}`} aria-hidden="true"></span>
-                {m.environment}
-              </span>
-            )}
-            {m.stars_avg != null && (
-              <span
-                class="badge rating"
-                role="img"
-                title={`Feedback episode rating: ${m.stars_avg.toFixed(1)} of 5 from ${m.stars_total || 0} votes`}
-                aria-label={`Feedback episode rating: ${m.stars_avg.toFixed(1)} out of 5 from ${m.stars_total || 0} votes`}
-              >★ {m.stars_avg.toFixed(1)}</span>
-            )}
-            <button
-              class="heart"
-              type="button"
-              data-saved={m.slug}
-              aria-pressed="false"
-              aria-label={`Save map: ${m.name}`}
-              title="Save to this browser"
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20.2 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13Z" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </article>
-    ))}
-  </section>
+            <details class="side-card catalog" open>
+              <summary>
+                <span>Catalog overview</span>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <div class="catalog-grid">
+                <div><span>Maps</span><strong>{totals.maps}</strong></div>
+                <div><span>Mappers</span><strong>{uniqueMappers}</strong></div>
+                <div><span>Pursuit</span><strong>{totals.pursuit}</strong></div>
+                <div><span>Goal Hunt</span><strong>{totals.goalHunt}</strong></div>
+              </div>
+              {latestMap && (
+                <button class="latest-card" id="latest-card" type="button" data-slug={latestMap.slug}>
+                  <span class="latest-label">Latest update</span>
+                  <span class="latest-name">{latestMap.displayName}</span>
+                  <span class="latest-date">{updatedLabel || '—'}</span>
+                </button>
+              )}
+            </details>
+          </aside>
 
-  <div class="empty-state" id="empty" hidden>
-    <p class="empty-title">No maps found</p>
-    <p class="empty-sub">Try a different search, or remove a filter.</p>
-    <button class="btn primary" type="button" id="empty-clear">Clear filters</button>
-  </div>
+          <div class="main-col">
+            <div class="pinbar" id="pinbar">
+              <div class="search-row filter-top-row">
+                <div class="search-field">
+                  <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M16.5 16.5 21 21" />
+                  </svg>
+                  <input
+                    id="q"
+                    type="search"
+                    name="q"
+                    placeholder="Search maps, mappers, UID..."
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Search maps or mappers"
+                  />
+                  <kbd class="search-kbd" aria-hidden="true">/</kbd>
+                  <button class="q-clear" type="button" id="q-clear" aria-label="Clear search" hidden>×</button>
+                </div>
 
-  <div class="load-row">
-    <p class="counter" id="counter">Showing {firstBatch.length} of {cards.length}</p>
-    <button class="btn" id="more" type="button">Load more</button>
-  </div>
-  <div id="sentinel" aria-hidden="true"></div>
+                <div class="toolbar-controls">
+                  <div class="view-switch" role="group" aria-label="View mode">
+                    <button id="view-grid" type="button" aria-pressed="true">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+                      </svg>
+                      Grid
+                    </button>
+                    <button id="view-compact" type="button" aria-pressed="false">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                      </svg>
+                      Compact
+                    </button>
+                  </div>
+                  <label class="sort">
+                    <span class="sr-only">Sort maps</span>
+                    <select id="sort">
+                      <option value="newest">Newest</option>
+                      <option value="name">Name</option>
+                      <option value="mapper">Mapper</option>
+                      <option value="rating">Highest rated</option>
+                    </select>
+                  </label>
+                  <p class="result-count" id="count" role="status" aria-live="polite">{totals.maps} maps</p>
+                </div>
 
-  <!-- Map detail modal: deep-linked as #<slug> -->
+                <button
+                  class="filters-btn"
+                  type="button"
+                  id="filters-btn"
+                  aria-expanded="false"
+                  aria-controls="filters-pop"
+                  aria-label="Filters"
+                  hidden
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 6h16M7 12h10M10 18h4" />
+                  </svg>
+                  <span class="fb-label">Filters</span>
+                  <span class="pin-badge" id="filters-count" hidden>0</span>
+                </button>
+              </div>
+
+              <div class="active-filters" id="active-filters" hidden>
+                <span class="af-label">Active:</span>
+                <div class="af-chips" id="af-chips"></div>
+                <button class="chip clear-all" type="button" id="clear-all">Clear all</button>
+              </div>
+
+              <div class="saved-tools" id="saved-tools" hidden>
+                <span class="chip-count" id="saved-tools-count"></span>
+                <button class="chip clear-all" type="button" id="clear-saved">Clear saved</button>
+                <button class="chip" type="button" id="undo-saved" hidden>Undo</button>
+              </div>
+
+              <div class="filters-pop" id="filters-pop" tabindex="-1" hidden>
+                <div class="pop-actions">
+                  <button class="chip clear-all" type="button" id="clear-all-pop">Clear all</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="env-card" id="env-summary">
+              <div class="env-card-head">
+                <span>Environments</span>
+                <span id="env-count">{totals.maps} maps</span>
+              </div>
+              <div class="env-bar" id="env-bar" role="group" aria-label="Maps per environment in the current result">
+                {envValues.map((e) => {
+                  const n = countOf('environment', e);
+                  return (
+                    <button
+                      class={`env-seg env-${e.toLowerCase()}`}
+                      type="button"
+                      data-env={e}
+                      style={`flex-grow:${n}`}
+                      hidden={n === 0}
+                      aria-pressed="false"
+                      aria-label={`${e}: ${n} maps`}
+                      title={`${e}: ${n} maps`}
+                    />
+                  );
+                })}
+              </div>
+              <div class="env-legend" id="env-legend">
+                {envValues.map((e) => {
+                  const n = countOf('environment', e);
+                  return (
+                    <button class="env-legend-item" type="button" data-env={e} aria-pressed="false" title={`Filter by ${e}`}>
+                      <span class={`env-dot env-${e.toLowerCase()}`} aria-hidden="true"></span>
+                      <span class="env-legend-name">{e}</span>
+                      <span class="env-legend-count">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div class="grid" id="grid" aria-label="Map gallery">
+              {firstBatch.map((m, i) => (
+                <article class="card" data-slug={m.slug}>
+                  <div class="thumb">
+                                      <span class="thumb-fill" style={`background-image:url("${m.thumb}")`} aria-hidden="true"></span>
+                                                          <img
+                                                            src={m.thumb}
+                                                            alt={`${m.name} — map thumbnail`}
+                                                            width="512"
+                                                            height="512"
+                                                            loading={i < 3 ? 'eager' : 'lazy'}
+                                                            decoding={i < 3 ? 'sync' : 'async'}
+                                                            fetchpriority={i === 0 ? 'high' : undefined}
+                                                            data-fallback={m.thumbnail}
+                                                          />
+                                                          <span class="quick-view" aria-hidden="true">Quick view</span>
+                                                        </div>
+                                                        <div class="card-body">
+                                                          <div class="card-head-row">
+                                                            <h2 class="card-title" title={m.name}>
+                                                              <a class="card-link" href={`${base}/maps/${m.slug}/`} title={m.name}>{m.displayName}</a>
+                                                            </h2>
+                                                            {m.stars_avg != null && (
+                                                              <span
+                                                                class="card-rating"
+                                                                role="img"
+                                                                title={`Feedback episode rating: ${m.stars_avg.toFixed(1)} of 5 from ${m.stars_total || 0} votes`}
+                                                                aria-label={`Feedback episode rating: ${m.stars_avg.toFixed(1)} out of 5 from ${m.stars_total || 0} votes`}
+                                                              >★ {m.stars_avg.toFixed(1)}</span>
+                                                            )}
+                                                          </div>
+                                                          {m.mapper ? (
+                                                            <p class="card-by">
+                                                              by{' '}
+                                                              <button class="mapper-btn" type="button" data-mapper={m.mapper} aria-label={`Show maps by ${m.mapper}`}>{m.mapper}</button>
+                                                            </p>
+                                                          ) : (
+                                                            <p class="card-by">mapper unknown</p>
+                                                          )}
+                                                          <div class="card-foot-row">
+                                                            <span class="card-meta-left">
+                                                              {m.environment && (
+                                                                <span class="card-env">
+                                                                  <span class={`env-dot env-${m.environment.toLowerCase()}`} aria-hidden="true"></span>
+                                                                  {m.environment}
+                                                                </span>
+                                                              )}
+                                                              <span class="card-year">{String(m.uploaded || '').slice(0, 4) || '—'}</span>
+                                                            </span>
+                                                            {m.mode && <span class="badge mode-tag">{m.modeLabel}</span>}
+                                                          </div>
+                                                          <button
+                                                            class="heart"
+                                                            type="button"
+                                                            data-saved={m.slug}
+                                                            aria-pressed="false"
+                                                            aria-label={`Save map: ${m.name}`}
+                                                            title="Save to this browser"
+                                                            hidden
+                                                          >
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                                                              <path d="M12 20.2 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13Z" />
+                                                            </svg>
+                                                          </button>
+                                                        </div>
+                </article>
+              ))}
+            </div>
+
+            <div class="empty-state" id="empty" hidden>
+              <p class="empty-title">No maps found</p>
+              <p class="empty-sub">Try a different search, or remove a filter.</p>
+              <button class="btn primary" type="button" id="empty-clear">Clear filters</button>
+            </div>
+
+            <div class="load-row">
+              <p class="counter" id="counter">Showing {firstBatch.length} of {cards.length}</p>
+              <button class="btn" id="more" type="button">Load more</button>
+            </div>
+            <div id="sentinel" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Map detail modal: deep-linked as #<slug> -->
   <div class="modal" id="map-modal" hidden>
     <div class="modal-backdrop" data-close="true"></div>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -490,6 +734,7 @@ const datasetLd = {
       var undoTimer = null;
       var envLegend = document.getElementById('env-legend');
       var legendItems = envLegend ? Array.prototype.slice.call(envLegend.querySelectorAll('[data-env]')) : [];
+      var envCountEl = document.getElementById('env-count');
 
       /* ── Saved maps: this browser only, no account, no network ─────── */
       var SAVED_KEY = 'galaxy-saved';
@@ -677,9 +922,17 @@ const datasetLd = {
         img.loading = index < 3 ? 'eager' : 'lazy';
         img.decoding = index < 3 ? 'sync' : 'async';
         if (m.full) img.dataset.fallback = m.full;
+        var fill = el('span', 'thumb-fill');
+        fill.setAttribute('aria-hidden', 'true');
+        fill.style.backgroundImage = 'url("' + m.thumb + '")';
+        thumb.appendChild(fill);
         thumb.appendChild(img);
+        var qv = el('span', 'quick-view', 'Quick view');
+        qv.setAttribute('aria-hidden', 'true');
+        thumb.appendChild(qv);
 
         var body = el('div', 'card-body');
+        var headRow = el('div', 'card-head-row');
         var title = el('h2', 'card-title');
         title.title = m.name;
         var link = el('a', 'card-link');
@@ -687,7 +940,16 @@ const datasetLd = {
         link.title = m.name;
         fillHit(link, m.displayName, state.q.toLowerCase());
         title.appendChild(link);
-        body.appendChild(title);
+        headRow.appendChild(title);
+        if (m.stars != null) {
+          var rating = el('span', 'card-rating', '★ ' + m.stars.toFixed(1));
+          var ratingLabel = 'Feedback episode rating: ' + m.stars.toFixed(1) + ' out of 5 from ' + (m.votes || 0) + ' votes';
+          rating.setAttribute('role', 'img');
+          rating.title = ratingLabel;
+          rating.setAttribute('aria-label', ratingLabel);
+          headRow.appendChild(rating);
+        }
+        body.appendChild(headRow);
 
         if (m.mapper) {
           var by = el('p', 'card-by', 'by ');
@@ -702,31 +964,27 @@ const datasetLd = {
           body.appendChild(el('p', 'card-by', 'mapper unknown'));
         }
 
-        var badges = el('div', 'card-badges');
-        if (m.mode) badges.appendChild(el('span', 'badge', m.modeLabel));
+        var footRow = el('div', 'card-foot-row');
+        var metaLeft = el('span', 'card-meta-left');
         if (m.environment) {
-          var envBadge = el('span', 'badge');
+          var envSpan = el('span', 'card-env');
           var envDot = el('span', 'env-dot env-' + m.environment.toLowerCase());
           envDot.setAttribute('aria-hidden', 'true');
-          envBadge.appendChild(envDot);
-          envBadge.appendChild(document.createTextNode(m.environment));
-          badges.appendChild(envBadge);
+          envSpan.appendChild(envDot);
+          envSpan.appendChild(document.createTextNode(m.environment));
+          metaLeft.appendChild(envSpan);
         }
-        if (m.stars != null) {
-          var rating = el('span', 'badge rating', '★ ' + m.stars.toFixed(1));
-          var ratingLabel = 'Feedback episode rating: ' + m.stars.toFixed(1) + ' out of 5 from ' + (m.votes || 0) + ' votes';
-          rating.setAttribute('role', 'img');
-          rating.title = ratingLabel;
-          rating.setAttribute('aria-label', ratingLabel);
-          badges.appendChild(rating);
-        }
+        metaLeft.appendChild(el('span', 'card-year', (m.uploaded || '').slice(0, 4) || '—'));
+        footRow.appendChild(metaLeft);
+        if (m.mode) footRow.appendChild(el('span', 'badge mode-tag', m.modeLabel));
+        body.appendChild(footRow);
 
         var heart = el('button', 'heart');
         heart.type = 'button';
+        heart.hidden = true;
         heart.dataset.saved = m.slug;
         heart.innerHTML = HEART_SVG;
-        badges.appendChild(heart);
-        body.appendChild(badges);
+        body.appendChild(heart);
 
         card.appendChild(thumb);
         card.appendChild(body);
@@ -776,7 +1034,8 @@ const datasetLd = {
         });
 
         var total = view.length;
-        countEl.textContent = total === DATA.length ? total + ' maps' : 'Showing ' + total + ' of ' + DATA.length + ' maps';
+                countEl.textContent = total === DATA.length ? total + ' maps' : 'Showing ' + total + ' of ' + DATA.length + ' maps';
+                if (envCountEl) envCountEl.textContent = total + ' maps shown';
         counter.textContent = 'Showing ' + Math.min(shown, total) + ' of ' + total;
         moreBtn.hidden = shown >= total;
         emptyBox.hidden = total !== 0;
@@ -792,10 +1051,10 @@ const datasetLd = {
           else if (vm.mode === 'Goal Hunt') goalHuntN++;
           if (vm.environment) envCounts[vm.environment] = (envCounts[vm.environment] || 0) + 1;
         }
-        bump(statMaps, view.length);
-        bump(statPursuit, pursuitN);
-        bump(statGoalHunt, goalHuntN);
-        statTiles.classList.toggle('is-filtered', view.length !== DATA.length);
+        if (statMaps) bump(statMaps, view.length);
+                if (statPursuit) bump(statPursuit, pursuitN);
+                if (statGoalHunt) bump(statGoalHunt, goalHuntN);
+                if (statTiles) statTiles.classList.toggle('is-filtered', view.length !== DATA.length);
         envSegs.forEach(function (seg) {
           var n = envCounts[seg.dataset.env] || 0;
           seg.hidden = n === 0 && !state.env.has(seg.dataset.env);
@@ -812,8 +1071,16 @@ const datasetLd = {
           item.setAttribute('aria-label', item.dataset.env + ': ' + n + ' maps' + (on ? ', filter active' : ', filter'));
           item.title = (on ? 'Remove ' : 'Add ') + item.dataset.env + ' filter';
           var c = item.querySelector('.env-legend-count');
-          if (c) c.textContent = String(n);
-        });
+                    if (c) {
+                      var pct = total ? Math.round((n / total) * 100) : 0;
+                      c.textContent = pct + '% (' + n + ')';
+                    }
+                  });
+
+                  var allMapsEl = document.getElementById('all-maps');
+                  if (allMapsEl) {
+                    allMapsEl.setAttribute('aria-pressed', String(!state.env.size && !state.mode.size));
+                  }
 
         // Removable active-filter chips
         var active = [];
@@ -1013,9 +1280,138 @@ const datasetLd = {
       });
 
       moreBtn.addEventListener('click', function () {
-        appendBatch();
-        paintChrome();
-      });
+              appendBatch();
+              paintChrome();
+            });
+
+            /* ── Highlights: open any hero card; random card reshuffles ───── */
+            var randomCard = document.getElementById('random-card');
+            var randomTitle = document.getElementById('random-title');
+            var randomRating = document.getElementById('random-rating');
+            var randomMapper = document.getElementById('random-mapper');
+            var randomEnv = document.getElementById('random-env');
+                  var randomEnvDot = document.getElementById('random-env-dot');
+                  var randomMode = document.getElementById('random-mode');
+                  var randomBg = document.getElementById('random-bg');
+                  var randomVotes = document.getElementById('random-votes');
+                  var randomYear = document.getElementById('random-year');
+            var shuffleBtn = document.getElementById('shuffle');
+            var randomSlug = null;
+            var featuredGrid = document.querySelector('.featured');
+            var latestCard = document.getElementById('latest-card');
+
+            var randomHit = document.getElementById('random-hit');
+            var shuffleTick = 0;
+            function paintRandom(m) {
+              randomSlug = m ? m.slug : null;
+              if (!randomTitle) return;
+              randomTitle.textContent = m ? m.displayName : 'No maps yet';
+              if (randomHit) {
+                randomHit.setAttribute('aria-label', m ? 'Open random map: ' + m.displayName : 'Open random map');
+              }
+              if (randomRating) {
+                var starsVal = m ? (m.stars != null ? m.stars : m.stars_avg) : null;
+                randomRating.textContent = starsVal != null ? '★ ' + Number(starsVal).toFixed(1) : '';
+              }
+              if (randomMapper) {
+                randomMapper.textContent = m && m.mapper ? 'by ' + m.mapper : 'Community map';
+              }
+              if (randomEnv) {
+                randomEnv.textContent = m && m.environment ? m.environment : 'Multi-env';
+              }
+              if (randomMode) randomMode.textContent = m ? m.modeLabel : '';
+        if (randomBg) {
+          if (m && m.thumb) {
+            randomBg.hidden = false;
+            randomBg.onerror = function () {
+              randomBg.onerror = null;
+              var fb = m && (m.full || m.thumbnail);
+              if (fb && m.thumb !== fb) randomBg.src = fb;
+              else randomBg.hidden = true;
+            };
+            randomBg.src = m.thumb;
+          } else {
+            randomBg.hidden = true;
+            randomBg.removeAttribute('src');
+          }
+        }
+        if (randomVotes) {
+          var votesVal = m ? (m.votes != null ? m.votes : m.stars_total) : null;
+          randomVotes.textContent = votesVal ? '· ' + votesVal + ' votes' : '';
+        }
+        if (randomYear) {
+          randomYear.textContent = m ? String(m.uploaded || '').slice(0, 4) || '—' : '—';
+        }
+              if (randomEnvDot) {
+                randomEnvDot.className = 'env-dot' + (m && m.environment ? ' env-' + m.environment.toLowerCase() : '');
+              }
+            }
+            var featuredExclude = Array.prototype.slice.call(
+              document.querySelectorAll('.featured-card[data-slug]')
+            ).map(function (el) { return el.getAttribute('data-slug'); }).filter(Boolean);
+            function pickRandom() {
+              if (!DATA.length) {
+                paintRandom(null);
+                return;
+              }
+              var pool = DATA.filter(function (m) {
+                return m.slug !== randomSlug && featuredExclude.indexOf(m.slug) === -1 && m.thumb;
+              });
+              if (!pool.length) pool = DATA;
+              paintRandom(pool[Math.floor(Math.random() * pool.length)]);
+            }
+            if (shuffleBtn) {
+              shuffleBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                shuffleTick += 1;
+                var ico = shuffleBtn.querySelector('.shuffle-ico');
+                if (ico) ico.style.transform = 'rotate(' + (shuffleTick * 180) + 'deg)';
+                pickRandom();
+              });
+            }
+            if (randomHit) {
+              randomHit.addEventListener('click', function () {
+                if (randomSlug) openModal(randomSlug);
+              });
+            }
+            if (featuredGrid) {
+              featuredGrid.addEventListener('click', function (e) {
+                var card = e.target.closest ? e.target.closest('[data-slug]') : null;
+                if (card) openModal(card.getAttribute('data-slug'));
+              });
+            }
+            if (latestCard) {
+              latestCard.addEventListener('click', function () {
+                openModal(latestCard.getAttribute('data-slug'));
+              });
+            }
+
+            /* ── Grid / compact view ─────────────────────────────────────── */
+            var viewGridBtn = document.getElementById('view-grid');
+            var viewCompactBtn = document.getElementById('view-compact');
+            var gridEl = document.getElementById('grid');
+            var VIEW_KEY = 'galaxy-view-mode';
+            function applyView(mode) {
+              if (!gridEl) return;
+              var compact = mode === 'compact';
+              gridEl.classList.toggle('compact', compact);
+              if (viewGridBtn) viewGridBtn.setAttribute('aria-pressed', String(!compact));
+              if (viewCompactBtn) viewCompactBtn.setAttribute('aria-pressed', String(compact));
+              try { localStorage.setItem(VIEW_KEY, mode); } catch (e) { /* ignore */ }
+            }
+            if (viewGridBtn) viewGridBtn.addEventListener('click', function () { applyView('grid'); });
+            if (viewCompactBtn) viewCompactBtn.addEventListener('click', function () { applyView('compact'); });
+            var savedView = null;
+            try { savedView = localStorage.getItem(VIEW_KEY); } catch (e) { /* ignore */ }
+            if (savedView) applyView(savedView);
+
+            /* ── Sidebar shortcuts ───────────────────────────────────────── */
+            var resetSide = document.getElementById('reset-side');
+            if (resetSide) resetSide.addEventListener('click', resetFilters);
+            var allMaps = document.getElementById('all-maps');
+                  if (allMaps) allMaps.addEventListener('click', resetFilters);
+
+                  pickRandom();
 
       /* ── Saved maps: hearts on cards, chip in the filter row ──────── */
       savedChips.forEach(function (chip) {

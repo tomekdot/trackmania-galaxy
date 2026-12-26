@@ -16,7 +16,7 @@
   var MODES = ['auto', 'morning', 'day', 'evening', 'night'];
 
   var THEMES = {
-    night:   { bg: [223, 44, 10], ac: [216, 92, 64], gl: [242, 78, 62], text: 96, dim: 78 },
+    night:   { bg: [224, 52, 7], ac: [217, 91, 68], gl: [245, 80, 60], text: 96, dim: 75 },
     morning: { bg: [207, 56, 25], ac: [199, 95, 68], gl: [32, 94, 62],  text: 98, dim: 86 },
     day:     { bg: [209, 64, 28], ac: [197, 98, 66], gl: [195, 92, 62], text: 99, dim: 89 },
     evening: { bg: [229, 40, 17], ac: [220, 90, 70], gl: [338, 86, 64], text: 97, dim: 82 }

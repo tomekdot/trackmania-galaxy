@@ -5,9 +5,9 @@
 
 **Live site:** https://tomekdot.github.io/trackmania-galaxy/
 
-Community wiki for the **TrackMania² Galaxy** title pack:
+Community wiki for the **TrackMania² Galaxy** title pack, styled with a calm, minimalist layout aligned with [tomekdot.github.io](https://tomekdot.github.io/):
 
-- a galaxy-styled map gallery with every Pursuit & Goal Hunt map, thumbnails, ratings, search and filters
+- a map gallery with every Pursuit & Goal Hunt map, thumbnails, ratings, **Highlights** (including an interactive **Random pick** card), an **Environments** distribution bar, **Grid / Compact** views, `/` search shortcut, and time-of-day themes (`Auto`, `Morning`, `Day`, `Evening`, `Night`)
 - documentation: guides, title-update history and contributing rules
 
 Built with **Astro 7 + Starlight** and hosted free on GitHub Pages. This repository was migrated from the previous Jekyll / Just the Docs site; the full Jekyll version is preserved in git history (tag `jekyll-final`).

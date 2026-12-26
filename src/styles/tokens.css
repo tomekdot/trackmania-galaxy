@@ -9,25 +9,25 @@
   /* Theme channels. `scripts/theme.js` rewrites these five triples at runtime
      for the four time-of-day themes; the values below are the Night defaults
      and the no-JS fallback. */
-  --bg-h: 223;
-  --bg-s: 44%;
-  --bg-l: 10%;
-  --ac-h: 216;
-  --ac-s: 92%;
-  --ac-l: 64%;
-  --gl-h: 242;
-  --gl-s: 78%;
-  --gl-l: 62%;
+  --bg-h: 224;
+  --bg-s: 52%;
+  --bg-l: 7%;
+  --ac-h: 217;
+  --ac-s: 91%;
+  --ac-l: 68%;
+  --gl-h: 245;
+  --gl-s: 80%;
+  --gl-l: 60%;
   --text-l: 96%;
-  --dim-l: 78%;
+  --dim-l: 75%;
 
   /* Surfaces — never pure black, always a tinted navy */
-  --bg-0: hsl(var(--bg-h) var(--bg-s) min(30%, var(--bg-l)));
-  --bg-1: hsl(var(--bg-h) var(--bg-s) min(34%, calc(min(30%, var(--bg-l)) + 3%)));
-  --bg-2: hsl(var(--bg-h) var(--bg-s) min(38%, calc(min(30%, var(--bg-l)) + 6%)));
-  --bg-3: hsl(var(--bg-h) var(--bg-s) min(42%, calc(min(30%, var(--bg-l)) + 9%)));
+  --bg-0: hsl(var(--bg-h) var(--bg-s) min(34%, var(--bg-l)));
+  --bg-1: hsl(var(--bg-h) var(--bg-s) calc(min(34%, var(--bg-l)) + 3%));
+  --bg-2: hsl(var(--bg-h) var(--bg-s) calc(min(34%, var(--bg-l)) + 6%));
+  --bg-3: hsl(var(--bg-h) var(--bg-s) calc(min(34%, var(--bg-l)) + 9%));
   --bg: var(--bg-0);
-  --panel: hsl(var(--bg-h) var(--bg-s) min(30%, var(--bg-l)) / 0.82);
+  --panel: hsl(var(--bg-h) var(--bg-s) max(10%, calc(min(34%, var(--bg-l)) - 1%)) / 0.84);
   /* Sticky bars: near-opaque so card images never show through the text */
   --panel-solid: hsl(var(--bg-h) var(--bg-s) min(30%, var(--bg-l)) / 0.94);
 
@@ -64,17 +64,19 @@
   --shadow-strong: hsl(var(--bg-h) 70% 2% / 0.72);
 
   /* Shape and type */
-  --radius: 8px;
-  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: var(--font-sans);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Layout */
-  --header-h: 64px;
+  --header-h: 56px;
   --pin-top: var(--header-h);
-  --page-max: 1200px;
+  --page-max: 1360px;
   --pad-x: clamp(16px, 4vw, 48px);
 
   color-scheme: dark;
