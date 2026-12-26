@@ -13,8 +13,52 @@ Documentation of the **TrackMania² Galaxy** (formerly TrackMania² Pursuit) tit
 
 TrackMania² Pursuit is a title pack for ManiaPlanet that introduces a cops-and-thieves gameplay mode. Players are divided into two teams: **Police** (who chase and capture thieves) and **Thieves** (who survive and score points by evading capture). The mode supports multiple environments including Canyon, Stadium, Lagoon, and more.
 
-![Trackmania Galaxy gameplay HUD](../../../assets/images/pursuit/3-gameplay-hud.png)
+![TrackMania² Galaxy gameplay HUD](../../../assets/images/pursuit/3-gameplay-hud.png)
 *Third-person gameplay view showing the Pursuit HUD: minimap, timer, target indicator, and team status.*
+
+---
+
+## Origins: ManiaPlanet 3 Vanilla Script Era (2015–2017)
+
+Before becoming a standalone ManiaPlanet 4 title pack, **Pursuit** launched on **19 February 2015** as a custom **ManiaPlanet 3** game mode script by **Dommy** (`domino54`), running on vanilla TrackMania² servers (such as *Paragon Pursuit* and *SpeedGaming* across Stadium, Canyon, Valley, and Multi-Environment). All **1.0–3.1** versions listed below follow this **ManiaPlanet 3** script numbering; title pack versioning later restarted at `1.x` in **ManiaPlanet 4**.
+
+### Original Launch Rules & Scoring (v1.0, 19 February 2015)
+
+- **Rounds & Teams:** Each map lasted **3 rounds**. Everyone started as a Thief before one player was randomly chosen as the first Policeman (`Delete` volunteered you for the first-cop request list; `Backspace` allowed respawning before the draw).
+- **Dynamic Time Limit:** Every capture reduced the remaining round timer; in v1.5 this was standardized to **60 seconds per thief**.
+- **Original Scoring:** `+1` for each surviving Thief whenever another Thief was caught; `+2` for a Policeman catching a Thief; `+5` for Thieves surviving until the round timer expired; `+(thieves count / 3) + 1` bonus points for being selected as the first Policeman.
+- **Visual Delay Note:** TrackMania's ~`0.1s` visual network delay meant rare borderline catches seen locally might not register on the server.
+
+### Classic Map Building Guidelines (Pre-MapType Era)
+
+Before the dedicated `PursuitArena` map type and `OffZone` plugin existed, early Pursuit maps used standard race track rules with a few community tricks:
+
+- Place a **Multilap block** instead of Start + Finish lines so players would not restart upon crossing a finish.
+- Enclose the arena with tall perimeter blocks (terrain hills, walls) and avoid blocks where cars could fall beneath the map.
+- Avoid placing **turbo boosts on two-way roads**, as cars driving the opposite way would not get slowed down.
+- In Stadium, a full `64×64` base proved far too large for tighter Hide & Seek layouts.
+
+### Script Milestones (ManiaPlanet 3, v1.2 – v3.1, 2015–2016)
+
+| Version | Date / Window | Key Highlights |
+|---|---|---|
+| **1.2.0** | 20 Feb 2015 | **3-second spawn protection** (uncatchable right after spawn), stunt names, ShootMania-style status bar, nametag wall-visibility toggle (enabling Hide & Seek vs Pursuit), bots setting, longer last-thief timer, and full-match replay saving. |
+| **1.3 – 1.5** | Feb–Mar 2015 | On-screen points display, auto-unspawn when falling under the map, `60s`-per-thief dynamic timer, spectated player speed & distance readout, respawn countdown sound, and expanded score table. |
+| **1.7 – 1.7.1** | Mar 2015 | Multi-language translation framework (`Sentence Bank`), **Anti-Camp Plugin**, performance Graph Library (`F5`), experimental **Minimap (`F6`)**, Oculus Rift VR UI support, pause menu help, and leave-score resets. |
+| **1.8 – 1.9** | May 2015 | **AFK Policeman detector** (forces inactive cops to spec), custom admin UI layers from URL, animated/hideable overview Minimap, ShootMania-style score table, capture sound, team-switch police-lights fade, auto-spectate leader, match draw support, and chill/electronic music additions. |
+| **2.0 – 3.1** | Jul 2015 – 2016 | **OffZone** editor plugin (auto-respawns out-of-bounds drivers), **Domination & Revenge (Nemesis)** bonuses (`+1` extra point), **Canyon & Valley speed autobalance** (team-ratio acceleration scaling), left-edge local career stats overlay, and **Policemen proximity detector** for Thieves. |
+
+:::note
+In late 2016 community feedback flagged that new players often struggled to learn rules from server join screens alone, sparking early plans for in-game onboarding prompts, clearer `/help` command menus, and team-based / refueling mechanics — ideas that directly shaped Title Update 1.4+ (`Fuel & Charging Stations`, `Pursuit SWAP`).
+:::
+
+### Transition to Standalone Title Packs (May–August 2017)
+
+When **ManiaPlanet 4** retired the legacy **ManiaPlanet 3** vanilla Pursuit script servers, Dommy announced on **31 May 2017** a complete ground-up **Pursuit standalone title pack** with its own ladder uniting **Pursuit**, **Pursuit PRO**, and **Hunters** (restarting version numbering for ManiaPlanet 4):
+
+- Rebuilt menus in ManiaPlanet 4 / Galaxy style featuring Turbo-inspired **drift, air-time, and stunt counters**, custom built-in map objects (removing map-embedding friction), and **4-display Eyefinity splitscreen** variants.
+- Multi-cop round starts (up to **3 volunteered policemen**, always leaving at least 1 thief) and dynamic car-switching / slower cop respawn vehicles on Canyon, Valley, and Lagoon.
+- Later split into a **Stadium title pack**, a **Multienvironment title pack** (used on official ManiaPlanet channels), and a planned ShootMania Galaxy port — leading directly into **Title Update 1.1** below.
 
 ---
 
@@ -531,6 +575,7 @@ Announced by Dommy on the Galaxy Discord on **27 November 2024, 20:02**: "The mo
 
 ## Related Links
 
+- [Original ManiaPlanet Forum Thread (2015–2017)](https://forum.maniaplanet.com/viewtopic.php?t=30435)
 - [ManiaExchange](https://tm.mania.exchange)
 - [Pursuit Discord](https://discord.me/pursuit)
 - [Openplanet](https://openplanet.dev)

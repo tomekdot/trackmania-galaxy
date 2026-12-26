@@ -1,11 +1,11 @@
 ---
 title: "Gallery"
-description: "Showcase of Trackmania Galaxy screenshots, map previews and title pack UI."
+description: "Showcase of TrackMania² Galaxy screenshots, map previews and title pack UI."
 sidebar:
   order: 6
 ---
 
-Showcase of Trackmania Galaxy screenshots and map previews.
+Showcase of TrackMania² Galaxy screenshots and map previews.
 
 Looking for a specific map? See the [Map Gallery](../../) for per-map galleries and record histories — anyone can submit a screenshot or a time.
 
@@ -33,9 +33,9 @@ Looking for a specific map? See the [Map Gallery](../../) for per-map galleries 
 
 ---
 
-## Trackmania Galaxy
+## TrackMania² Galaxy
 
-![Trackmania Galaxy Logo](../../../assets/images/logo.webp)
+![TrackMania² Galaxy Logo](../../../assets/images/logo.webp)
 
 ---
 
